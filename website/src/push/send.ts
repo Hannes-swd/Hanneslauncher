@@ -10,7 +10,7 @@ export async function broadcast(msg: Message) {
   const pub = import.meta.env.VAPID_PUBLIC_KEY;
   const priv = import.meta.env.VAPID_PRIVATE_KEY;
   if (!pub || !priv) throw new Error('VAPID keys missing');
-  webpush.setVapidDetails(import.meta.env.VAPID_SUBJECT ?? 'mailto:stellarfrog0@gmail.com', pub, priv);
+  webpush.setVapidDetails(import.meta.env.VAPID_SUBJECT ?? 'mailto:contact@hannes-swd.com', pub, priv);
 
   const payload = JSON.stringify(msg);
   let sent = 0;

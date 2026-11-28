@@ -7,7 +7,7 @@
 library;
 
 /// Where reports go.
-const String kFeedbackAddress = 'stellarfrog0@gmail.com';
+const String kFeedbackAddress = 'contact@hannes-swd.com';
 
 /// The two things someone can send.
 enum FeedbackKind { bug, idea }
