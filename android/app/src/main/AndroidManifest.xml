@@ -50,6 +50,16 @@
     <uses-permission
         android:name="android.permission.WRITE_EXTERNAL_STORAGE"
         android:maxSdkVersion="29"/>
+    <!-- Quick panel (QuickPanelService.kt): "close app" ends the process of
+         the app that was just sent to the background - a normal permission,
+         granted at install. -->
+    <uses-permission android:name="android.permission.KILL_BACKGROUND_PROCESSES"/>
+    <!-- Quick panel: lets the battery saver button flip the switch itself.
+         Only adb can grant this (pm grant ... WRITE_SECURE_SETTINGS); without
+         it the button opens the battery saver settings instead. -->
+    <uses-permission
+        android:name="android.permission.WRITE_SECURE_SETTINGS"
+        tools:ignore="ProtectedPermissions"/>
     <!-- Cleartext HTTP is off by default since Android 9 - needed here so
          an action element's http:// call actually reaches a local smart
          home device (almost none of them have a certificate). Data sources
@@ -107,6 +117,23 @@
             <intent-filter>
                 <action android:name="android.service.notification.NotificationListenerService"/>
             </intent-filter>
+        </service>
+        <!-- The quick panel: a small window of the user's own action buttons
+             on top of any app, opened by Android's accessibility shortcut
+             (both volume keys held) or the accessibility button. See
+             QuickPanelService.kt. Only the system can bind it, through
+             BIND_ACCESSIBILITY_SERVICE. -->
+        <service
+            android:name=".QuickPanelService"
+            android:exported="true"
+            android:label="@string/quick_panel_label"
+            android:permission="android.permission.BIND_ACCESSIBILITY_SERVICE">
+            <intent-filter>
+                <action android:name="android.accessibilityservice.AccessibilityService"/>
+            </intent-filter>
+            <meta-data
+                android:name="android.accessibilityservice"
+                android:resource="@xml/quick_panel_service"/>
         </service>
         <!-- Don't delete the meta-data below.
              This is used by the Flutter tool to generate GeneratedPluginRegistrant.java -->

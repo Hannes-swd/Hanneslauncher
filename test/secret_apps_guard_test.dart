@@ -157,6 +157,9 @@ void main() {
       // controller, and the folder depends on there being only one.
       'hanneslauncher/packages',
       'hanneslauncher/offline_mode',
+      // Only sends the quick panel's buttons out (packages Dart picked from
+      // the already filtered entries) and reads booleans back.
+      'hanneslauncher/quick_panel',
       'hanneslauncher/system_apps',
       'hanneslauncher/system_gestures',
       // Asks for, and whether there is, access to /sdcard - nothing about
@@ -226,6 +229,9 @@ void main() {
     //     neither can be asked "which apps are there".
     //   getShortcuts/getShortcutIconDrawable/startShortcut/pinShortcuts ->
     //     AppShortcuts, likewise only ever about a package Dart named first.
+    //   QuickPanelService -> getApplicationIcon/getLaunchIntentForPackage
+    //     for a button's package (picked in Dart from the filtered entries),
+    //     resolveActivity to tell the home app apart; nothing goes back.
     //     getShortcuts is the one to watch: dropped from the query, it
     //     enumerates every app on the phone, hidden ones included.
     const expected = {
@@ -233,11 +239,11 @@ void main() {
       'queryUsageStats': 1,
       'getApplicationLabel': 3,
       'getApplicationInfo': 3,
-      'getApplicationIcon': 2,
-      'getLaunchIntentForPackage': 2,
+      'getApplicationIcon': 3,
+      'getLaunchIntentForPackage': 3,
       'getResourcesForApplication': 1,
       'getPackageInfo': 2,
-      'resolveActivity': 2,
+      'resolveActivity': 3,
       'getInstalledPackages': 0,
       'getInstalledApplications': 0,
       'installedProviders': 2,

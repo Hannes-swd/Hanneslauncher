@@ -25,6 +25,7 @@ import 'intro_tutorial_controller.dart';
 import 'locale_controller.dart';
 import 'offline_mode_settings_screen.dart';
 import 'pinned_apps_settings_screen.dart';
+import 'quick_panel_settings_screen.dart';
 import 'settings_backup_screen.dart';
 import 'update_controller.dart';
 import 'update_screen.dart';
@@ -167,6 +168,7 @@ List<SettingsEntry> buildSettingsCatalog({
   required UpdateState update,
   required DefaultLauncherState defaultLauncher,
   UsersState users = const UsersState(),
+  int quickPanelActionCount = 0,
 }) {
   return [
     SettingsEntry(
@@ -376,6 +378,21 @@ List<SettingsEntry> buildSettingsCatalog({
       ],
       onTap: (context) =>
           _push(context, const GestureShortcutsSettingsScreen()),
+    ),
+    SettingsEntry(
+      icon: Icons.touch_app_outlined,
+      title: s.quickPanel,
+      section: SettingsSection.apps,
+      subtitle: s.quickPanelSubtitle(quickPanelActionCount),
+      keywords: const [
+        'schnellpanel', 'panel', 'quick', 'aktion', 'aktionen', 'action',
+        'actions', 'lautstärke', 'lautstaerke', 'volume', 'taste', 'tasten',
+        'tastenkombination', 'kombination', 'bedienungshilfe',
+        'bedienungshilfen', 'accessibility', 'overlay', 'fenster', 'button',
+        'buttons', 'taschenlampe', 'licht', 'flashlight', 'energiesparen',
+        'smart home', 'app schließen', 'gemini', 'assistent',
+      ],
+      onTap: (context) => _push(context, const QuickPanelSettingsScreen()),
     ),
     SettingsEntry(
       icon: Icons.folder_outlined,

@@ -1,4 +1,5 @@
 import 'locale_controller.dart';
+import 'quick_panel_controller.dart' show QuickActionKind;
 
 /// Translated UI strings. The word clock's letter grid is intentionally not
 /// covered here - it's a fixed German word-puzzle design, not plain UI text.
@@ -1859,6 +1860,121 @@ class AppStrings {
   // Shortcuts drawn onto the home screen (gesture_*.dart). A shape, what it
   // does, and the two sentences that explain why a straight swipe down still
   // opens the panel instead of drawing a line.
+  // Quick panel (quick_panel_settings_screen.dart).
+  String get quickPanel => _en ? 'Quick panel' : 'Schnellpanel';
+  String quickPanelSubtitle(int count) => _en
+      ? 'Your own buttons in every app, via key combination ($count)'
+      : 'Eigene Buttons in jeder App, per Tastenkombination ($count)';
+  String get quickPanelAdd => _en ? 'Add action' : 'Aktion hinzufügen';
+  String get quickPanelActive =>
+      _en ? 'Switched on in Android' : 'In Android eingeschaltet';
+  String get quickPanelInactive =>
+      _en ? 'Not switched on yet' : 'Noch nicht eingeschaltet';
+  String get quickPanelSetupSteps => _en
+      ? '1. Open Accessibility and pick "hanneslauncher Quick panel" '
+            '(under installed / downloaded apps), switch it on.\n'
+            '2. Switch on its shortcut and pick "Hold volume keys" '
+            '(or the accessibility button).\n'
+            'From then on the key combination opens the panel in any app.\n'
+            'Blocked as "restricted setting"? App info › ⋮ › '
+            'Allow restricted settings.'
+      : '1. Bedienungshilfen öffnen, "hanneslauncher Schnellpanel" wählen '
+            '(unter installierte / heruntergeladene Apps) und einschalten.\n'
+            '2. Dort den Kurzbefehl einschalten und "Lautstärketasten '
+            'gedrückt halten" (oder die Bedienungshilfen-Schaltfläche) '
+            'wählen.\n'
+            'Ab dann öffnet die Tastenkombination das Panel in jeder App.\n'
+            'Als "eingeschränkte Einstellung" gesperrt? App-Info › ⋮ › '
+            'Eingeschränkte Einstellungen zulassen.';
+  String get quickPanelOpenSettings =>
+      _en ? 'Choose key combination' : 'Tastenkombination wählen';
+  String get quickPanelTry => _en ? 'Try it' : 'Ausprobieren';
+  String get quickPanelTitleLabel =>
+      _en ? 'Heading of the panel' : 'Überschrift des Panels';
+  String get quickPanelDefaultTitle => 'Schnellaktionen';
+  String quickPanelActions(int count, int max) =>
+      _en ? 'Actions ($count/$max)' : 'Aktionen ($count/$max)';
+  String get quickPanelNoActions => _en
+      ? 'No actions yet. Add 3 to 5 - they appear side by side.'
+      : 'Noch keine Aktionen. Leg 3 bis 5 an - sie stehen nebeneinander.';
+  String get quickPanelBatterySaverHint => _en
+      ? 'Without an extra permission the battery saver button only opens its '
+            'settings. To switch it directly, run this once on a computer '
+            '(tap to copy):'
+      : 'Ohne Zusatzrecht öffnet der Energiespar-Button nur die '
+            'Einstellungen. Damit er direkt schaltet, einmal am PC ausführen '
+            '(antippen zum Kopieren):';
+  String get quickPanelCopied => _en ? 'Copied' : 'Kopiert';
+  String get quickPanelHttpTitle =>
+      _en ? 'Address to call' : 'Adresse, die aufgerufen wird';
+  String get quickPanelUrlTitle =>
+      _en ? 'Address to open' : 'Adresse, die geöffnet wird';
+  String get quickPanelAddressLabel => _en ? 'Address' : 'Adresse';
+  String get quickPanelButtonName =>
+      _en ? 'Name of the button' : 'Name des Buttons';
+  String get quickPanelRename => _en ? 'Rename' : 'Umbenennen';
+  String get quickPanelChangeAction =>
+      _en ? 'Change action' : 'Aktion ändern';
+  String get quickPanelDelete => _en ? 'Delete' : 'Löschen';
+  String get quickPanelWhatHappens =>
+      _en ? 'What should happen?' : 'Was soll passieren?';
+
+  String quickActionKindLabel(QuickActionKind kind) => switch (kind) {
+    QuickActionKind.app => _en ? 'Open app' : 'App öffnen',
+    QuickActionKind.closeApp => _en ? 'Close app' : 'App schließen',
+    QuickActionKind.back => _en ? 'Back' : 'Zurück',
+    QuickActionKind.home => _en ? 'Home screen' : 'Startbildschirm',
+    QuickActionKind.recents => _en ? 'Recent apps' : 'Letzte Apps',
+    QuickActionKind.notifications =>
+      _en ? 'Notifications' : 'Benachrichtigungen',
+    QuickActionKind.quickSettings =>
+      _en ? 'Quick settings' : 'Schnelleinstellungen',
+    QuickActionKind.flashlight => _en ? 'Flashlight' : 'Taschenlampe',
+    QuickActionKind.batterySaver =>
+      _en ? 'Battery saver' : 'Energiesparmodus',
+    QuickActionKind.playPause => _en ? 'Play / pause' : 'Play / Pause',
+    QuickActionKind.lockScreen => _en ? 'Lock screen' : 'Bildschirm sperren',
+    QuickActionKind.screenshot => 'Screenshot',
+    QuickActionKind.powerDialog => _en ? 'Power menu' : 'Ein/Aus-Menü',
+    QuickActionKind.openUrl => _en ? 'Open address' : 'Adresse öffnen',
+    QuickActionKind.httpRequest =>
+      _en ? 'Call address (smart home)' : 'Adresse aufrufen (Smart Home)',
+  };
+
+  String quickActionKindHint(QuickActionKind kind) => switch (kind) {
+    QuickActionKind.app => _en ? 'Starts an installed app' : 'Startet eine installierte App',
+    QuickActionKind.closeApp => _en
+        ? 'Goes home and ends the app that was in front'
+        : 'Geht zum Startbildschirm und beendet die App, die vorne war',
+    QuickActionKind.back => _en ? 'Like the back gesture' : 'Wie die Zurück-Geste',
+    QuickActionKind.home => _en ? 'Like the home button' : 'Wie die Home-Taste',
+    QuickActionKind.recents => _en ? 'Shows the app overview' : 'Zeigt die App-Übersicht',
+    QuickActionKind.notifications => _en
+        ? 'Pulls the notifications down'
+        : 'Zieht die Benachrichtigungen herunter',
+    QuickActionKind.quickSettings => _en
+        ? 'Opens the quick settings tiles'
+        : 'Öffnet die Schnelleinstellungen',
+    QuickActionKind.flashlight => _en ? 'On and off' : 'An und aus',
+    QuickActionKind.batterySaver => _en
+        ? 'Switches it directly with an adb permission, else opens its settings'
+        : 'Schaltet direkt mit adb-Recht, sonst öffnen die Einstellungen',
+    QuickActionKind.playPause => _en
+        ? 'For whatever is playing'
+        : 'Für das, was gerade läuft',
+    QuickActionKind.lockScreen => _en ? 'Turns the screen off' : 'Schaltet den Bildschirm aus',
+    QuickActionKind.screenshot => _en ? 'Of the app underneath' : 'Von der App darunter',
+    QuickActionKind.powerDialog => _en
+        ? 'Restart, power off, ...'
+        : 'Neustart, Ausschalten, ...',
+    QuickActionKind.openUrl => _en
+        ? 'Website, tel:, geo:, spotify: ...'
+        : 'Webseite, tel:, geo:, spotify: ...',
+    QuickActionKind.httpRequest => _en
+        ? 'Calls a URL in the background, e.g. a light or a webhook'
+        : 'Ruft eine URL im Hintergrund auf, z. B. Licht oder Webhook',
+  };
+
   String get gestureShortcuts => 'Shortcuts';
   String gestureShortcutsSubtitle(int count) => _en
       ? 'Draw a shape on the home screen ($count)'

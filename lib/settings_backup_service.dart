@@ -29,6 +29,7 @@ import 'offline_mode_controller.dart';
 import 'panel_blocks_controller.dart';
 import 'pinned_apps_controller.dart';
 import 'secret_apps_controller.dart';
+import 'quick_panel_controller.dart';
 import 'saved_shortcuts_controller.dart';
 import 'users_controller.dart';
 import 'wallpaper_controller.dart';
@@ -171,6 +172,8 @@ class SettingsBackupService {
         for (final shortcut in GestureShortcutsController.instance.value)
           shortcut.toJson(),
       ],
+      // The quick panel's buttons name packages and addresses only.
+      'quickPanel': QuickPanelController.instance.value.toJson(),
       'gestureDrawing': {
         'enabled': GestureDrawingController.instance.value.enabled,
         'showTrail': GestureDrawingController.instance.value.showTrail,
@@ -688,6 +691,13 @@ class SettingsBackupService {
         if (shortcut != null) shortcuts.add(shortcut);
       }
       await GestureShortcutsController.instance.replaceAll(shortcuts);
+    }
+
+    final quickPanelJson = decoded['quickPanel'];
+    if (quickPanelJson != null) {
+      await QuickPanelController.instance.update(
+        QuickPanelConfig.fromJson(quickPanelJson),
+      );
     }
 
     final gestureDrawingJson = decoded['gestureDrawing'] as Map<String, dynamic>?;

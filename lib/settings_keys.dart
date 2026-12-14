@@ -62,6 +62,9 @@ const Map<String, String> sharedUserKeys = {
       'The language the person reads, not part of a home screen. Switching '
       'users and suddenly reading English would be a surprise, not a setup.',
   'lock_wallpaper_asset': 'Goes with lock_wallpaper_path.',
+  'quick_panel':
+      'The panel opens in every app, outside any home screen, and Android has '
+      'one accessibility shortcut per phone - not one per user.',
   'lock_wallpaper_path':
       "Android's own lock screen, which is one per phone. Switching users "
       'does not set it, so the settings must keep saying what is on it.',
@@ -239,6 +242,7 @@ const Map<String, KeyFate> settingsKeyRegistry = {
   'pinned_apps_left_margin': KeyFate.backedUp,
   'pinned_badge_color_index': KeyFate.backedUp,
   'pinned_badge_style': KeyFate.backedUp,
+  'quick_panel': KeyFate.backedUp,
   'saved_shortcuts': KeyFate.backedUp,
   'secret_app_keys': KeyFate.backedUp,
   'secret_password_hash': KeyFate.backedUp,

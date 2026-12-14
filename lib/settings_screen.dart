@@ -9,6 +9,7 @@ import 'design_tokens.dart';
 import 'folders_controller.dart';
 import 'intro_tutorial_controller.dart';
 import 'gesture_shortcuts_controller.dart';
+import 'quick_panel_controller.dart';
 import 'icon_theme_controller.dart';
 import 'locale_controller.dart';
 import 'panel_blocks_controller.dart';
@@ -38,6 +39,7 @@ List<SettingsEntry> _catalog(AppStrings s) {
     pinnedCount: PinnedAppsController.instance.value.length,
     pinnedMax: PinnedAppsController.maxPinned,
     gestureShortcutCount: GestureShortcutsController.instance.value.length,
+    quickPanelActionCount: QuickPanelController.instance.value.actions.length,
     dataSourceCount: DataSourcesController.instance.value.length,
     codeWidgetCount: [
       for (final block in PanelBlocksController.instance.value)
@@ -61,6 +63,7 @@ Listenable _settingsSources() => Listenable.merge([
   WebAppsController.instance,
   PinnedAppsController.instance,
   GestureShortcutsController.instance,
+  QuickPanelController.instance,
   DataSourcesController.instance,
   DeviceDataController.instance,
   // The code widget count is read off the blocks, so the row has to follow

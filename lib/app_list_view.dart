@@ -21,6 +21,7 @@ import 'fluid_motion.dart';
 import 'folder_sheet.dart';
 import 'gesture_home_layer.dart';
 import 'gesture_shortcuts_controller.dart';
+import 'quick_panel_controller.dart';
 import 'haptics.dart';
 import 'home_edit_sheet.dart';
 import 'home_reset.dart';
@@ -287,6 +288,8 @@ class _AppListViewState extends State<AppListView>
     // for, so this is where the saved ones are read.
     GestureShortcutsController.instance.load();
     GestureDrawingController.instance.load();
+    // Hands the quick panel's buttons to the native service on every start.
+    QuickPanelController.instance.load();
     homeResetSignal.addListener(_onHomeReset);
     PanelVisibility.instance.addListener(_onPanelVisibility);
     _watchInstalledPackages();

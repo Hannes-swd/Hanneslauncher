@@ -74,6 +74,7 @@ class MainActivity : FlutterActivity() {
     private val wallpaperChannelName = "hanneslauncher/wallpaper"
     private val terminalChannelName = "hanneslauncher/terminal"
     private val appWidgetsChannelName = "hanneslauncher/app_widgets"
+    private val quickPanelChannelName = "hanneslauncher/quick_panel"
     private val calendarPermissionRequestCode = 4201
     private val importFileRequestCode = 4202
     private val stepsPermissionRequestCode = 4203
@@ -555,6 +556,32 @@ class MainActivity : FlutterActivity() {
                             }
                         }
                         result.success(null)
+                    }
+                    else -> result.notImplemented()
+                }
+            }
+
+        // The quick panel (QuickPanelService.kt). Its actions run without
+        // Flutter, so the configuration is handed over as JSON and kept on
+        // the native side; the Dart side keeps its own copy for backups.
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, quickPanelChannelName)
+            .setMethodCallHandler { call, result ->
+                when (call.method) {
+                    "setConfig" -> {
+                        QuickPanelService.saveConfig(this, call.argument<String>("json") ?: "{}")
+                        result.success(null)
+                    }
+                    "isEnabled" -> result.success(QuickPanelService.isEnabled(this))
+                    "openAccessibilitySettings" -> result.success(
+                        openSettings(Settings.ACTION_ACCESSIBILITY_SETTINGS),
+                    )
+                    "canWriteSecureSettings" -> result.success(
+                        QuickPanelService.canWriteSecureSettings(this),
+                    )
+                    "showNow" -> {
+                        val service = QuickPanelService.running
+                        service?.toggle()
+                        result.success(service != null)
                     }
                     else -> result.notImplemented()
                 }
