@@ -285,16 +285,23 @@ function stars() {
   }).observe(canvas);
 }
 
-/** The three steps beside the letter-bar clip light up while it does them. */
+/** Step lists beside a clip (letter bar, quick panel) light up while the clip
+ *  does that step. A step names its seconds as data-from/data-to, or as
+ *  data-at="2-6.6,11.4-15.8" when the clip does it more than once. */
 function alphabetSteps() {
-  const list = document.querySelector<HTMLElement>('[data-steps]');
-  if (!list) return;
-  const steps = [...list.querySelectorAll<HTMLElement>('li')];
-  const v = getClip(list.dataset.steps!);
-  v.addEventListener('timeupdate', () => {
-    steps.forEach((li) => {
-      const on = v.currentTime >= Number(li.dataset.from) && v.currentTime < Number(li.dataset.to);
-      li.classList.toggle('is-now', on);
+  document.querySelectorAll<HTMLElement>('[data-steps]').forEach((list) => {
+    const steps = [...list.querySelectorAll<HTMLElement>('li')].map((li) => ({
+      li,
+      ranges: (li.dataset.at ?? `${li.dataset.from}-${li.dataset.to}`)
+        .split(',')
+        .map((r) => r.split('-').map(Number)),
+    }));
+    const v = getClip(list.dataset.steps!);
+    v.addEventListener('timeupdate', () => {
+      steps.forEach(({ li, ranges }) => {
+        const on = ranges.some(([a, b]) => v.currentTime >= a && v.currentTime < b);
+        li.classList.toggle('is-now', on);
+      });
     });
   });
 }

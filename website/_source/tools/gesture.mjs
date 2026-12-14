@@ -12,6 +12,7 @@
 //   {"up":true}                         lift
 //   {"tap":[x,y]}                       down + short hold + up
 //   {"path":[[x,y],...],"ms":900}       follow a polyline, evenly in time
+//   {"keys":[24,25],"hold":3200}        hold hardware keys together
 // Coordinates are screen pixels (1080x2400 on the emulator).
 
 import { execFileSync } from 'node:child_process';
@@ -60,6 +61,13 @@ for (const s of steps) {
     for (let i = 0; i < n; i++) { if (isDown) ptr(2, pos); wait(s.wait / n); }
   }
   else if (s.up) { ptr(1, pos); isDown = false; }
+  else if (s.keys) {
+    // hold several hardware keys at once, e.g. both volume keys (24, 25)
+    // for Android's accessibility shortcut
+    for (const k of s.keys) lines.push(`DispatchKey(0,0,0,${k},0,0,0,0)`);
+    wait(s.hold ?? 3200);
+    for (const k of s.keys) lines.push(`DispatchKey(0,0,1,${k},0,0,0,0)`);
+  }
   else if (s.tap) { pos = s.tap; ptr(0, pos); wait(70); ptr(1, pos); }
   else if (s.path) {
     const pts = s.path;

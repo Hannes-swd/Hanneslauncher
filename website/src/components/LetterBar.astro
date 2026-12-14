@@ -18,6 +18,7 @@ const searchItems = [
   ...s.panel.blocks.map((b) => ({ label: b.name, id: 'panel' })),
   ...Object.values(s.clocks.names).map((n) => ({ label: n, id: 'clocks' })),
   ...s.users.aliases.map((label) => ({ label, id: 'users' })),
+  ...s.quick.aliases.map((label) => ({ label, id: 'quick' })),
 ];
 ---
 <nav class="lbar" aria-label={s.nav.letterBar} data-letterbar>

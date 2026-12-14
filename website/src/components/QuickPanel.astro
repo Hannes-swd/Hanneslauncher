@@ -1,0 +1,72 @@
+---
+// The quick panel (launcher: QuickPanelService.kt). The phone plays the real
+// recording - both volume keys held over the stopwatch, panel, screenshot,
+// again, power menu - and the steps light up while it does them (seconds of
+// /media/clips/quickpanel.mp4; the clip does each step twice).
+import { t, type Lang } from '../i18n/strings';
+interface Props { lang: Lang }
+const s = t(Astro.props.lang).quick;
+const at = ['0-2,8.6-11.4', '2-6.6,11.4-15.8', '6.6-8.6,15.8-17'];
+---
+<section id="quick" class="qp chapter" data-chapter>
+  <div class="wrap qp-grid">
+    <div class="qp-copy">
+      <h2 class="display qp-title" data-split>{s.title}</h2>
+      <ol class="qp-steps" data-steps="quickpanel">
+        {s.steps.map((step, i) => (
+          <li data-at={at[i]}>
+            <span class="qp-dot dots" aria-hidden="true">{i + 1}</span>
+            {step}
+          </li>
+        ))}
+      </ol>
+      <p class="qp-note">{s.note}</p>
+      <p class="qp-how">
+        <svg class="qp-phone" viewBox="0 0 48 56" aria-hidden="true"><rect class="qp-body" x="4" y="2" width="26" height="52" rx="5"/><rect class="qp-screen" x="7.5" y="6" width="19" height="44" rx="2.5"/><rect class="qp-sheet" x="9" y="38" width="16" height="9" rx="2"/><rect class="qp-key" x="31" y="10" width="5" height="10" rx="2"/><rect class="qp-key" x="31" y="22" width="5" height="10" rx="2"/><path class="qp-push" d="M46 15h-6l2.5-2.5M40 15l2.5 2.5M46 27h-6l2.5-2.5M40 27l2.5 2.5"/></svg>
+        {s.how}
+      </p>
+    </div>
+    <div class="qp-stage">
+      <div class="phone-slot" data-slot="quick" data-clip="quickpanel" data-yaw="-16" data-pitch="2" data-roll="-3">
+        <div class="phone-css"><img src="/media/clips/quickpanel.webp" alt={t(Astro.props.lang).meta.alt.quick} width="720" height="1600" loading="lazy" /></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<style>
+  .qp-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(220px, 34%); gap: clamp(var(--s5), 6vw, var(--s7)); align-items: center; min-height: 80svh; }
+  .qp-stage { display: flex; justify-content: center; }
+  .qp-stage .phone-slot { --phone-w: min(34vh, 100%); }
+  .qp-title { font-size: clamp(var(--t4), 5vw, var(--t6)); margin-top: var(--s3); }
+  .qp-steps { list-style: none; margin: var(--s5) 0 0; padding: 0; display: grid; gap: var(--s2); }
+  .qp-steps li {
+    display: flex; align-items: center; gap: var(--s4);
+    padding: var(--s3) var(--s4); border-radius: var(--r-m);
+    font-size: var(--t1); color: var(--ink-2);
+    transition: background-color var(--normal) var(--ease), color var(--normal) var(--ease), transform var(--normal) var(--ease);
+  }
+  .qp-steps li.is-now { background: var(--card); color: var(--ink); transform: translateX(8px); box-shadow: 0 7px 20px rgb(0 0 0 / calc(0.055 * var(--sh))), 0 2px 5px rgb(0 0 0 / calc(0.07 * var(--sh))); }
+  .qp-dot { font-size: var(--t2); width: 1.2em; color: var(--accent); }
+  .qp-note { margin: var(--s5) 0 0; color: var(--ink-2); max-width: 52ch; }
+  .qp-how { display: flex; align-items: center; gap: var(--s3); margin: var(--s4) 0 0; font-weight: 600; color: var(--ink); max-width: 52ch; }
+  /* a phone seen from the front, its two volume keys on the side pressed in
+     together - and the panel rising on the screen while they are held */
+  .qp-phone { width: 48px; height: 56px; flex: none; overflow: visible; }
+  .qp-body { fill: none; stroke: var(--ink); stroke-width: 2; }
+  .qp-push { fill: none; stroke: var(--accent); stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; animation: qp-push 2.8s var(--ease) infinite; }
+  @keyframes qp-push { 0%, 10%, 80%, 100% { opacity: 0; transform: translateX(3px); } 20%, 70% { opacity: 1; transform: translateX(0); } }
+  .qp-screen { fill: color-mix(in srgb, var(--ink) 8%, transparent); }
+  .qp-key { fill: var(--accent); animation: qp-press 2.8s var(--ease) infinite; }
+  .qp-sheet { fill: var(--accent); opacity: 0; transform-box: fill-box; transform-origin: bottom; animation: qp-sheet 2.8s var(--ease) infinite; }
+  @keyframes qp-press { 0%, 15%, 80%, 100% { transform: translateX(0); } 25%, 70% { transform: translateX(-3px); } }
+  @keyframes qp-sheet { 0%, 45% { opacity: 0; transform: translateY(4px); } 55%, 85% { opacity: 1; transform: translateY(0); } 95%, 100% { opacity: 0; } }
+  :global(html:not(.motion)) .qp-key { animation: none; transform: translateX(-2px); }
+  :global(html:not(.motion)) .qp-sheet { animation: none; opacity: 1; }
+  :global(html:not(.motion)) .qp-push { animation: none; }
+
+  @media (max-width: 860px) {
+    .qp-grid { grid-template-columns: 1fr; }
+    .qp-stage .phone-slot { --phone-w: min(60vw, 280px); }
+  }
+</style>
