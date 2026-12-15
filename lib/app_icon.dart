@@ -145,6 +145,8 @@ class AppIcon extends StatelessWidget {
     if (shortcutIcon != null) return _picture(shortcutIcon, _fallbackGlyph());
     final builtIn = entry.builtIn;
     if (builtIn != null) return Icon(builtIn.icon, size: size);
+    final sequence = entry.sequence;
+    if (sequence != null) return Icon(sequence.iconData, size: size);
     return _fallbackGlyph();
   }
 

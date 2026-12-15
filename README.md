@@ -132,6 +132,37 @@ switched on but not actually handing anything over, which is what installing
 a new APK over the old one leaves behind - and links straight to the Android
 screen that fixes it.
 
+### Sequences
+
+Anywhere the launcher lets you pick one thing to happen, you can pick a
+**sequence** instead: a list of steps you build yourself that run one after
+the other. Flashlight on, then the camera. Smart home light off, wait a
+second, lock the screen. Open an app, call a webhook, show a message.
+
+Steps cover apps (open anything from the app list, close the app in front or
+a given one), the phone (flashlight on/off/toggle, camera, timer, music,
+vibrate, a message), the system (back, home, recent apps, notifications,
+quick settings, lock, screenshot, power menu, battery saver), the web (call
+an API with method, headers, body and `{{placeholders}}`, open any address),
+the flow itself (wait, run another sequence) and the launcher (open the
+panel, a folder or one of its own screens).
+
+A sequence is an entry like any other: it sits in the app list under its own
+letter, goes into folders, onto the home screen and onto a drawn shape, and a
+widget card or a card's button can run it. The quick panel gets it as a
+button too. Built under *Settings → Apps → Sequences*, where the steps are a
+line from start to done - drag to reorder, swipe to delete, switch one off
+for a while, and **Try it** ticks them off as they run. A failed step either
+stops the rest or is skipped, as you choose.
+
+The steps run natively (`SequenceRunner.kt`) rather than in Flutter, so a
+sequence keeps going after its first step has put another app in front.
+Back, home, closing an app and the other system steps need the launcher's
+accessibility service - the same one the quick panel uses - and the editor
+says so when a step needs it and it is off. Opening several apps one after
+another is only reliable with it switched on too, since Android otherwise
+stops apps in the background from starting others.
+
 ### Clock
 
 Eight styles, each with its own colors, plus position, alignment and the

@@ -4,6 +4,7 @@ import 'package:flutter/foundation.dart';
 import 'package:installed_apps/app_info.dart';
 import 'package:installed_apps/installed_apps.dart';
 
+import 'action_sequences_controller.dart';
 import 'app_overrides_controller.dart';
 import 'app_pairs_controller.dart';
 import 'builtin_entries.dart';
@@ -33,6 +34,7 @@ class LauncherEntriesController extends ChangeNotifier {
     AppOverridesController.instance.addListener(_rebuild);
     WebAppsController.instance.addListener(_rebuild);
     AppPairsController.instance.addListener(_rebuild);
+    ActionSequencesController.instance.addListener(_rebuild);
     SavedShortcutsController.instance.addListener(_rebuild);
     FoldersController.instance.addListener(_rebuild);
     // Hiding an app has to take effect everywhere at once, the same way a
@@ -110,6 +112,7 @@ class LauncherEntriesController extends ChangeNotifier {
       AppOverridesController.instance.load(),
       WebAppsController.instance.load(),
       AppPairsController.instance.load(),
+      ActionSequencesController.instance.load(),
       SavedShortcutsController.instance.load(),
       FoldersController.instance.load(),
       // Before the apps are turned into entries, otherwise the first build
@@ -132,6 +135,8 @@ class LauncherEntriesController extends ChangeNotifier {
         LauncherEntry.web(webApp),
       for (final pair in AppPairsController.instance.value)
         LauncherEntry.pair(pair),
+      for (final sequence in ActionSequencesController.instance.value)
+        LauncherEntry.sequence(sequence),
       for (final shortcut in SavedShortcutsController.instance.value)
         LauncherEntry.shortcut(shortcut),
       for (final folder in FoldersController.instance.value)

@@ -8,6 +8,8 @@ import 'package:path_provider/path_provider.dart';
 
 import 'app_list_settings_controller.dart';
 import 'app_overrides_controller.dart';
+import 'action_sequence.dart';
+import 'action_sequences_controller.dart';
 import 'app_pairs_controller.dart';
 import 'charging_animation_controller.dart';
 import 'clock_settings_controller.dart';
@@ -204,6 +206,12 @@ class SettingsBackupService {
       // at a file or at this install.
       'appPairs': [
         for (final pair in AppPairsController.instance.value) pair.toJson(),
+      ],
+      // Steps name launcher keys, packages and addresses - nothing that
+      // points at a file of this install.
+      'actionSequences': [
+        for (final sequence in ActionSequencesController.instance.value)
+          sequence.toJson(),
       ],
       'savedShortcuts': [
         for (final shortcut in SavedShortcutsController.instance.value)
@@ -759,6 +767,14 @@ class SettingsBackupService {
     if (appPairsJson != null) {
       await AppPairsController.instance.replaceAll([
         for (final entry in appPairsJson) ?AppPair.fromJson(entry),
+      ]);
+    }
+
+    // Same again for sequences: a pin naming one is only kept if it is back.
+    final sequencesJson = decoded['actionSequences'] as List<dynamic>?;
+    if (sequencesJson != null) {
+      await ActionSequencesController.instance.replaceAll([
+        for (final entry in sequencesJson) ?ActionSequence.fromJson(entry),
       ]);
     }
 

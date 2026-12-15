@@ -324,13 +324,14 @@ class _ActionSettingsState extends State<_ActionSettings> {
         Wrap(
           spacing: 8,
           children: [
-            for (final option in WidgetActionKind.values)
+            for (final option in _kindOrder)
               ChoiceChip(
                 label: Text(switch (option) {
                   WidgetActionKind.http => s.actionKindHttp,
                   WidgetActionKind.open => s.actionKindOpen,
                   WidgetActionKind.search => s.actionKindSearch,
                   WidgetActionKind.media => s.actionKindMedia,
+                  WidgetActionKind.sequence => s.sequenceRun,
                 }),
                 selected: kind == option,
                 onSelected: (_) => widget.onChanged(
@@ -366,6 +367,7 @@ class _ActionSettingsState extends State<_ActionSettings> {
             WidgetActionKind.open => s.actionKindOpenHint,
             WidgetActionKind.search => s.actionKindSearchHint,
             WidgetActionKind.media => s.actionKindMediaHint,
+            WidgetActionKind.sequence => s.actionKindSequenceHint,
           },
           style: TextStyle(
             fontSize: context.design.typeCaption,
@@ -379,10 +381,22 @@ class _ActionSettingsState extends State<_ActionSettings> {
           WidgetActionKind.open => _openFields(s),
           WidgetActionKind.search => _searchFields(s),
           WidgetActionKind.media => _mediaFields(s),
+          WidgetActionKind.sequence => _sequenceFields(s),
         },
       ],
     );
   }
+
+  /// The order the kinds are offered in: a sequence first, since that is
+  /// what a button is for now - the others stay for what only a card can
+  /// do (a toggle that reads the card's own data, a search in its field).
+  static const List<WidgetActionKind> _kindOrder = [
+    WidgetActionKind.sequence,
+    WidgetActionKind.http,
+    WidgetActionKind.open,
+    WidgetActionKind.search,
+    WidgetActionKind.media,
+  ];
 
   /// The glyph each kind starts on. Kept as a set as well, so switching kind
   /// can tell "still the default" from "the user picked this".
@@ -391,6 +405,7 @@ class _ActionSettingsState extends State<_ActionSettings> {
     WidgetActionKind.open: 'open',
     WidgetActionKind.search: 'search',
     WidgetActionKind.media: 'play',
+    WidgetActionKind.sequence: 'flow',
   };
   static const Set<String> _defaultIcons = {
     'power',
@@ -400,6 +415,7 @@ class _ActionSettingsState extends State<_ActionSettings> {
     'pause',
     'skip_previous',
     'skip_next',
+    'flow',
   };
   static String _defaultIconFor(WidgetActionKind kind) =>
       _kindIcons[kind] ?? 'power';
@@ -413,6 +429,18 @@ class _ActionSettingsState extends State<_ActionSettings> {
   };
   static String _defaultMediaIconFor(WidgetMediaCommand command) =>
       _mediaCommandIcons[command] ?? 'play';
+
+  /// Which of the user's sequences the tap runs - one dropdown, nothing else.
+  List<Widget> _sequenceFields(AppStrings s) {
+    final current = widget.element.actionSequenceId;
+    return [
+      SequenceChoiceTile(
+        selectedId: current.isEmpty ? null : current,
+        onPicked: (id) =>
+            widget.onChanged(widget.element.copyWith(actionSequenceId: id)),
+      ),
+    ];
+  }
 
   /// One row of chips and nothing else - there is no address, no method, no
   /// toggle. Just which of the three transport commands this button sends.

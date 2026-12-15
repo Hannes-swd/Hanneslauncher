@@ -8,6 +8,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import 'app_list_settings_controller.dart';
 import 'app_overrides_controller.dart';
+import 'action_sequences_controller.dart';
 import 'app_pairs_controller.dart';
 import 'charging_animation_controller.dart';
 import 'clock_settings_controller.dart';
@@ -141,6 +142,7 @@ class UsersController extends ValueNotifier<UsersState> {
     AppOverridesController.instance.reload,
     WebAppsController.instance.reload,
     AppPairsController.instance.reload,
+    ActionSequencesController.instance.reload,
     SavedShortcutsController.instance.reload,
     FoldersController.instance.reload,
     PinnedAppsController.instance.reload,

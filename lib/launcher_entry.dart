@@ -5,6 +5,8 @@ import 'package:flutter/widgets.dart' show Rect;
 import 'package:installed_apps/app_info.dart';
 import 'package:installed_apps/installed_apps.dart';
 
+import 'action_sequence.dart';
+import 'action_sequences_controller.dart';
 import 'app_launcher.dart';
 import 'app_overrides_controller.dart';
 import 'app_pairs_controller.dart';
@@ -15,49 +17,64 @@ import 'folders_controller.dart';
 import 'haptics.dart';
 import 'locale_controller.dart';
 import 'saved_shortcuts_controller.dart';
+import 'sequence_runner.dart';
 import 'web_apps_controller.dart';
 
 /// One entry in the app list: an installed app, a saved web app, a saved app
-/// shortcut, a folder, or one of the launcher's own screens. Everything the
-/// launcher draws goes through this, so all five behave identically in the
-/// list, the alphabet index and the pinned apps.
+/// shortcut, an app pair, a folder, one of the launcher's own screens, or one
+/// of the user's sequences. Everything the launcher draws goes through this,
+/// so all of them behave identically in the list, the alphabet index and the
+/// pinned apps.
 class LauncherEntry {
   const LauncherEntry.app(this.app)
     : webApp = null,
       shortcut = null,
       folder = null,
       builtIn = null,
-      pair = null;
+      pair = null,
+      sequence = null;
   const LauncherEntry.web(this.webApp)
     : app = null,
       shortcut = null,
       folder = null,
       builtIn = null,
-      pair = null;
+      pair = null,
+      sequence = null;
   const LauncherEntry.shortcut(this.shortcut)
     : app = null,
       webApp = null,
       folder = null,
       builtIn = null,
-      pair = null;
+      pair = null,
+      sequence = null;
   const LauncherEntry.folder(this.folder)
     : app = null,
       webApp = null,
       shortcut = null,
       builtIn = null,
-      pair = null;
+      pair = null,
+      sequence = null;
   const LauncherEntry.builtIn(this.builtIn)
     : app = null,
       webApp = null,
       shortcut = null,
       folder = null,
-      pair = null;
+      pair = null,
+      sequence = null;
   const LauncherEntry.pair(this.pair)
     : app = null,
       webApp = null,
       shortcut = null,
       folder = null,
-      builtIn = null;
+      builtIn = null,
+      sequence = null;
+  const LauncherEntry.sequence(this.sequence)
+    : app = null,
+      webApp = null,
+      shortcut = null,
+      folder = null,
+      builtIn = null,
+      pair = null;
 
   final AppInfo? app;
   final WebApp? webApp;
@@ -67,6 +84,12 @@ class LauncherEntry {
 
   /// Two apps opened side by side - see [AppPair].
   final AppPair? pair;
+
+  /// One of the user's own sequences - see [ActionSequence]. Tapping it runs
+  /// its steps instead of opening anything of its own.
+  final ActionSequence? sequence;
+
+  bool get isSequence => sequence != null;
 
   bool get isWebApp => webApp != null;
 
@@ -96,6 +119,9 @@ class LauncherEntry {
     }
     if (builtIn != null) return builtIn!.key;
     if (pair != null) return AppPairsController.pinKeyFor(pair!.id);
+    if (sequence != null) {
+      return ActionSequencesController.pinKeyFor(sequence!.id);
+    }
     return FoldersController.keyFor(folder!.id);
   }
 
@@ -135,6 +161,7 @@ class LauncherEntry {
     // A built-in has always been there, so "newest first" puts it last.
     if (builtIn != null) return 0;
     if (pair != null) return (int.tryParse(pair!.id) ?? 0) ~/ 1000;
+    if (sequence != null) return (int.tryParse(sequence!.id) ?? 0) ~/ 1000;
     return (int.tryParse(folder!.id) ?? 0) ~/ 1000;
   }
 
@@ -161,6 +188,7 @@ class LauncherEntry {
       return AppOverridesController.instance.nameFor(key, shortcut!.name);
     }
     if (pair != null) return pair!.name;
+    if (sequence != null) return sequence!.name;
     return webApp?.name ?? folder!.name;
   }
 
@@ -186,7 +214,7 @@ class LauncherEntry {
     // Same store again, under the pair's own key. Worth having here more
     // than anywhere else: without a picture a pair draws whatever the
     // fallback is, and two pairs of the same app then look alike.
-    if (pair != null) {
+    if (pair != null || sequence != null) {
       return AppOverridesController.instance.forPackage(key)?.iconFile;
     }
     return webApp?.iconFile;
@@ -229,6 +257,12 @@ class LauncherEntry {
     }
     if (pair != null) {
       return AppLauncher.launchPair(pair!.first, pair!.second, from: from);
+    }
+    if (sequence != null) {
+      // Started, not finished: the steps run natively and may take a while.
+      // A step that fails says so itself, in a toast.
+      final run = await SequenceRunner.instance.run(sequence!);
+      return run.ok != false;
     }
     // Folders and built-ins are handled by the caller (see [isFolder] and
     // [isBuiltIn]).

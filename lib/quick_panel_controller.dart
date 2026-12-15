@@ -30,6 +30,10 @@ enum QuickActionKind {
   powerDialog,
   openUrl,
   httpRequest,
+
+  /// One of the user's sequences, by id. Run natively too - see
+  /// SequenceRunner.kt.
+  sequence,
 }
 
 extension QuickActionKindInfo on QuickActionKind {
@@ -37,7 +41,8 @@ extension QuickActionKindInfo on QuickActionKind {
   bool get needsTarget => switch (this) {
     QuickActionKind.app ||
     QuickActionKind.openUrl ||
-    QuickActionKind.httpRequest => true,
+    QuickActionKind.httpRequest ||
+    QuickActionKind.sequence => true,
     _ => false,
   };
 
@@ -57,6 +62,7 @@ extension QuickActionKindInfo on QuickActionKind {
     QuickActionKind.powerDialog => Icons.power_settings_new,
     QuickActionKind.openUrl => Icons.link,
     QuickActionKind.httpRequest => Icons.bolt_outlined,
+    QuickActionKind.sequence => Icons.account_tree_outlined,
   };
 
   String label(AppStrings s) => s.quickActionKindLabel(this);

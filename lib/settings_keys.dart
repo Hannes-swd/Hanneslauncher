@@ -155,6 +155,7 @@ const Map<String, String> settingsKeyNotes = {
 /// The whole list. Alphabetical, because the test prints it back and a
 /// diff that reorders it would hide what actually changed.
 const Map<String, KeyFate> settingsKeyRegistry = {
+  'action_sequences': KeyFate.backedUp,
   'app_language': KeyFate.backedUp,
   'app_overrides': KeyFate.backedUp,
   'app_pairs': KeyFate.backedUp,

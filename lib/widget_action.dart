@@ -2,6 +2,7 @@ import 'package:http/http.dart' as http;
 import 'package:url_launcher/url_launcher.dart';
 
 import 'app_strings.dart';
+import 'sequence_runner.dart';
 import 'data_sources_controller.dart';
 import 'locale_controller.dart';
 import 'media_session.dart';
@@ -103,6 +104,19 @@ Future<WidgetActionResult> runWidgetAction(WidgetElement element) async {
   }
   if (element.actionKind == WidgetActionKind.media) {
     return _runMediaAction(element);
+  }
+  if (element.actionKind == WidgetActionKind.sequence) {
+    // Started rather than finished: its steps run natively, and each one
+    // that fails says so itself.
+    final run = await SequenceRunner.instance.startById(
+      element.actionSequenceId,
+    );
+    return WidgetActionResult(
+      success: run != null && run.ok != false,
+      detail: run == null
+          ? AppStrings(LocaleController.instance.value).sequenceMissing
+          : null,
+    );
   }
 
   final resolved = resolveAction(element);

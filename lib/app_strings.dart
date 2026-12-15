@@ -1,4 +1,5 @@
 import 'locale_controller.dart';
+import 'action_sequence.dart' show StepCategory, StepKind, StepOptions;
 import 'quick_panel_controller.dart' show QuickActionKind;
 
 /// Translated UI strings. The word clock's letter grid is intentionally not
@@ -1779,6 +1780,9 @@ class AppStrings {
             'die Telefon-App, geo: die Karte. Zusammen mit einem Eingabefeld '
             'ist das ein Such-Button.';
   String get actionKindMedia => _en ? 'Music control' : 'Musiksteuerung';
+  String get actionKindSequenceHint => _en
+      ? 'Runs one of your sequences - several steps in a row.'
+      : 'Führt einen deiner Abläufe aus - mehrere Schritte nacheinander.';
   String get actionKindMediaHint => _en
       ? 'Sends previous, next or play/pause to whatever is currently '
             'playing - Spotify, YouTube Music, any player. Needs '
@@ -1939,6 +1943,7 @@ class AppStrings {
     QuickActionKind.openUrl => _en ? 'Open address' : 'Adresse öffnen',
     QuickActionKind.httpRequest =>
       _en ? 'Call address (smart home)' : 'Adresse aufrufen (Smart Home)',
+    QuickActionKind.sequence => _en ? 'Run sequence' : 'Ablauf starten',
   };
 
   String quickActionKindHint(QuickActionKind kind) => switch (kind) {
@@ -1973,6 +1978,9 @@ class AppStrings {
     QuickActionKind.httpRequest => _en
         ? 'Calls a URL in the background, e.g. a light or a webhook'
         : 'Ruft eine URL im Hintergrund auf, z. B. Licht oder Webhook',
+    QuickActionKind.sequence => _en
+        ? 'Several steps in a row, built under Apps → Sequences'
+        : 'Mehrere Schritte nacheinander, gebaut unter Apps → Abläufe',
   };
 
   String get gestureShortcuts => 'Shortcuts';
@@ -2118,4 +2126,245 @@ class AppStrings {
       _en ? 'Location is switched off' : 'Standort ist ausgeschaltet';
   String get errorNoPosition =>
       _en ? 'No position available' : 'Keine Position verfügbar';
+
+  // Sequences (action_sequences_settings_screen.dart, sequence_runner.dart).
+  String get sequences => _en ? 'Sequences' : 'Abläufe';
+  String get sequencesSubtitle => _en
+      ? 'Several actions in a row, as one app'
+      : 'Mehrere Aktionen nacheinander, als eine App';
+  String get sequencesHint => _en
+      ? 'A sequence is a list of steps that run one after the other: open an '
+            'app, switch on the flashlight, call a web address, wait, close '
+            'it again. Once made, it is an entry like an app - in the app '
+            'list, in folders, on the home screen, on a drawn shape, on a '
+            'widget card and on a quick panel button.'
+      : 'Ein Ablauf ist eine Liste von Schritten, die nacheinander laufen: '
+            'App öffnen, Taschenlampe an, eine Adresse aufrufen, warten, '
+            'wieder schließen. Danach ist er ein Eintrag wie eine App - in der '
+            'App-Liste, in Ordnern, auf dem Homescreen, auf einer gezeichneten '
+            'Form, auf einer Widget-Karte und im Schnellpanel.';
+  String get sequencesNone => _en ? 'No sequence yet' : 'Noch kein Ablauf';
+  String get sequencesIdeas => _en
+      ? 'For example: flashlight on, then the camera. Or: smart home light '
+            'off, wait a second, lock the screen.'
+      : 'Zum Beispiel: Taschenlampe an, dann die Kamera. Oder: Licht im '
+            'Smart Home aus, kurz warten, Bildschirm sperren.';
+  String get sequenceNew => _en ? 'New sequence' : 'Neuer Ablauf';
+  String sequenceStepsCount(int count) => switch (count) {
+    0 => _en ? 'No steps yet' : 'Noch keine Schritte',
+    1 => _en ? '1 step' : '1 Schritt',
+    _ => _en ? '$count steps' : '$count Schritte',
+  };
+  String get sequenceStart => 'Start';
+  String get sequenceEnd => _en ? 'Done' : 'Fertig';
+  String get sequenceAddStep => _en ? 'Add step' : 'Schritt hinzufügen';
+  String get sequenceRun => _en ? 'Run' : 'Ausführen';
+  String get sequenceTry => _en ? 'Try it' : 'Testen';
+  String get sequenceStop => _en ? 'Stop' : 'Stopp';
+  String get sequenceRunning => _en ? 'Running…' : 'Läuft…';
+  String get sequenceDone =>
+      _en ? 'Done, every step worked' : 'Fertig, alle Schritte haben geklappt';
+  String sequenceFailedAt(int step) =>
+      _en ? 'Step $step did not work' : 'Schritt $step hat nicht geklappt';
+  String get sequenceStopped => _en ? 'Stopped' : 'Abgebrochen';
+  String get sequenceStopOnError =>
+      _en ? 'Stop when a step fails' : 'Bei Fehler abbrechen';
+  String get sequenceStopOnErrorOn => _en
+      ? 'The steps after a failed one are left out'
+      : 'Die Schritte nach einem Fehler werden ausgelassen';
+  String get sequenceStopOnErrorOff => _en
+      ? 'A failed step is skipped and the rest still runs'
+      : 'Ein fehlerhafter Schritt wird übersprungen, der Rest läuft weiter';
+  String get sequenceRename => _en ? 'Rename' : 'Umbenennen';
+  String get sequenceIcon => _en ? 'Change icon' : 'Symbol ändern';
+  String get sequencePin => _en ? 'Pin to home screen' : 'Auf Homescreen';
+  String get sequenceUnpin =>
+      _en ? 'Remove from home screen' : 'Vom Homescreen nehmen';
+  String get sequencePinnedFull => _en
+      ? 'The home screen is full'
+      : 'Auf dem Homescreen ist kein Platz mehr';
+  String get sequenceDelete => _en ? 'Delete sequence' : 'Ablauf löschen';
+  String sequenceDeleteConfirm(String name) => _en
+      ? 'Delete "$name"? Wherever it was used, nothing happens any more.'
+      : '"$name" löschen? Wo er benutzt wurde, passiert dann nichts mehr.';
+  String get sequenceStepDeleted => _en ? 'Step deleted' : 'Schritt gelöscht';
+  String get undo => _en ? 'Undo' : 'Rückgängig';
+  String get sequenceStepDisable => _en ? 'Switch off' : 'Ausschalten';
+  String get sequenceStepEnable => _en ? 'Switch on' : 'Einschalten';
+  String get sequenceStepDuplicate => _en ? 'Duplicate' : 'Duplizieren';
+  String get sequenceStepOff => _en ? 'off' : 'aus';
+  String get sequenceApply => _en ? 'Apply' : 'Übernehmen';
+  String get sequenceSearchSteps => _en ? 'Search steps' : 'Schritte suchen';
+  String get sequenceNeedsAccessibility => _en
+      ? 'Some steps here (back, home, closing an app, ...) only work with the '
+            "launcher's accessibility service switched on - the same one the "
+            'quick panel uses.'
+      : 'Einige Schritte hier (Zurück, Home, App schließen, ...) gehen nur mit '
+            'der Bedienungshilfe des Launchers - derselben, die das '
+            'Schnellpanel nutzt.';
+  String get sequenceTurnOnAccessibility =>
+      _en ? 'Switch it on' : 'Einschalten';
+  String get sequenceStepIncomplete =>
+      _en ? 'Not set up yet' : 'Noch nicht eingerichtet';
+  String get sequenceMissing =>
+      _en ? 'Sequence no longer exists' : 'Ablauf gibt es nicht mehr';
+  String get sequenceLoop => _en
+      ? 'Sequences run each other in a loop'
+      : 'Abläufe rufen sich gegenseitig im Kreis auf';
+  String get decimalSeparator => _en ? '.' : ',';
+  String get sequenceChoiceTitle =>
+      _en ? 'Sequence - several steps' : 'Ablauf - mehrere Schritte';
+  String get sequenceChoiceHint => _en
+      ? 'Pick one or build a new one'
+      : 'Einen auswählen oder neu bauen';
+  String get sequencePickerNewHint => _en
+      ? 'Build it now, it is picked right after'
+      : 'Jetzt bauen, danach ist er gleich ausgewählt';
+  String get sequencesManage =>
+      _en ? 'Edit sequences' : 'Abläufe bearbeiten';
+
+  String stepCategoryLabel(StepCategory category) => switch (category) {
+    StepCategory.apps => 'Apps',
+    StepCategory.phone => _en ? 'Phone' : 'Handy',
+    StepCategory.system => 'System',
+    StepCategory.web => _en ? 'Web' : 'Netz',
+    StepCategory.flow => _en ? 'Flow' : 'Ablauf',
+    StepCategory.launcher => 'Launcher',
+  };
+
+  String stepKindLabel(StepKind kind) => switch (kind) {
+    StepKind.openEntry => _en ? 'Open' : 'Öffnen',
+    StepKind.closeApp => _en ? 'Close app' : 'App schließen',
+    StepKind.flashlight => _en ? 'Flashlight' : 'Taschenlampe',
+    StepKind.camera => _en ? 'Camera' : 'Kamera',
+    StepKind.timer => 'Timer',
+    StepKind.media => _en ? 'Music' : 'Musik',
+    StepKind.vibrate => _en ? 'Vibrate' : 'Vibrieren',
+    StepKind.message => _en ? 'Show message' : 'Meldung zeigen',
+    StepKind.back => _en ? 'Back' : 'Zurück',
+    StepKind.home => _en ? 'Home screen' : 'Startbildschirm',
+    StepKind.recents => _en ? 'Recent apps' : 'Letzte Apps',
+    StepKind.notifications => _en ? 'Notifications' : 'Benachrichtigungen',
+    StepKind.quickSettings => _en ? 'Quick settings' : 'Schnelleinstellungen',
+    StepKind.lockScreen => _en ? 'Lock screen' : 'Bildschirm sperren',
+    StepKind.screenshot => 'Screenshot',
+    StepKind.powerDialog => _en ? 'Power menu' : 'Ein/Aus-Menü',
+    StepKind.batterySaver => _en ? 'Battery saver' : 'Energiesparmodus',
+    StepKind.http => _en ? 'Call API' : 'API aufrufen',
+    StepKind.openUrl => _en ? 'Open address' : 'Adresse öffnen',
+    StepKind.wait => _en ? 'Wait' : 'Warten',
+    StepKind.runSequence => _en ? 'Run sequence' : 'Ablauf starten',
+    StepKind.openPanel => _en ? 'Open panel' : 'Panel öffnen',
+  };
+
+  String stepKindHint(StepKind kind) => switch (kind) {
+    StepKind.openEntry =>
+      _en
+          ? 'An app, web app, shortcut, folder or sequence'
+          : 'App, Web-App, Shortcut, Ordner oder Ablauf',
+    StepKind.closeApp =>
+      _en
+          ? 'The app in front, or one you pick'
+          : 'Die App im Vordergrund oder eine bestimmte',
+    StepKind.flashlight =>
+      _en ? 'On, off or toggle' : 'An, aus oder umschalten',
+    StepKind.camera =>
+      _en
+          ? 'Opens the camera for a photo or a video'
+          : 'Öffnet die Kamera für ein Foto oder Video',
+    StepKind.timer =>
+      _en
+          ? 'Starts a countdown in the clock app'
+          : 'Startet einen Countdown in der Uhr-App',
+    StepKind.media =>
+      _en
+          ? 'Play/pause, next or previous track'
+          : 'Play/Pause, nächster oder vorheriger Titel',
+    StepKind.vibrate => _en ? 'A short buzz' : 'Kurzes Vibrieren',
+    StepKind.message =>
+      _en
+          ? 'A short text at the bottom of the screen'
+          : 'Ein kurzer Text unten am Bildschirm',
+    StepKind.back => _en ? 'Like the back gesture' : 'Wie die Zurück-Geste',
+    StepKind.home => _en ? 'Like the home gesture' : 'Wie die Home-Geste',
+    StepKind.recents =>
+      _en ? 'The list of open apps' : 'Die Liste der offenen Apps',
+    StepKind.notifications =>
+      _en
+          ? 'Pulls the notifications down'
+          : 'Zieht die Benachrichtigungen herunter',
+    StepKind.quickSettings =>
+      _en ? "Android's quick settings" : 'Androids Schnelleinstellungen',
+    StepKind.lockScreen =>
+      _en ? 'Turns the screen off and locks' : 'Schaltet aus und sperrt',
+    StepKind.screenshot =>
+      _en ? 'Takes a screenshot' : 'Macht ein Bildschirmfoto',
+    StepKind.powerDialog =>
+      _en ? 'Restart, power off' : 'Neustart, Ausschalten',
+    StepKind.batterySaver =>
+      _en ? 'Switches it on or off' : 'An- oder ausschalten',
+    StepKind.http =>
+      _en
+          ? 'Sends a request - smart home, webhook'
+          : 'Schickt eine Anfrage - Smart Home, Webhook',
+    StepKind.openUrl =>
+      _en
+          ? 'A web page, tel:, geo:, an app link'
+          : 'Webseite, tel:, geo:, App-Link',
+    StepKind.wait =>
+      _en ? 'Pauses before the next step' : 'Pause vor dem nächsten Schritt',
+    StepKind.runSequence =>
+      _en
+          ? 'Runs another sequence here'
+          : 'Führt hier einen anderen Ablauf aus',
+    StepKind.openPanel =>
+      _en
+          ? "Pulls the launcher's panel down"
+          : 'Zieht das Panel des Launchers herunter',
+  };
+
+  String stepTorchMode(String mode) => switch (mode) {
+    StepOptions.torchOn => _en ? 'On' : 'An',
+    StepOptions.torchOff => _en ? 'Off' : 'Aus',
+    _ => _en ? 'Toggle' : 'Umschalten',
+  };
+  String stepCameraMode(String mode) => switch (mode) {
+    StepOptions.cameraVideo => 'Video',
+    _ => _en ? 'Photo' : 'Foto',
+  };
+  String stepMediaCommand(String command) => switch (command) {
+    StepOptions.mediaNext => _en ? 'Next track' : 'Nächster Titel',
+    StepOptions.mediaPrevious => _en ? 'Previous track' : 'Vorheriger Titel',
+    _ => 'Play / Pause',
+  };
+  String get stepCameraHint => _en
+      ? 'Android only lets the camera app be opened - the picture is still '
+            'taken by you.'
+      : 'Android lässt nur die Kamera-App öffnen - das Foto machst du selbst.';
+  String get stepCloseForeground => _en ? 'App in front' : 'App im Vordergrund';
+  String get stepCloseForegroundHint => _en
+      ? 'Whatever is open when the step comes'
+      : 'Was gerade offen ist, wenn der Schritt dran ist';
+  String get stepClosePick => _en ? 'Pick an app' : 'Bestimmte App';
+  String get stepClosePickHint => _en
+      ? 'Ended in the background, if it is running'
+      : 'Wird im Hintergrund beendet, falls sie läuft';
+  String get stepPickSequence => _en ? 'Which sequence?' : 'Welcher Ablauf?';
+  String get stepNoOtherSequences => _en
+      ? 'There is no other sequence yet.'
+      : 'Es gibt noch keinen anderen Ablauf.';
+  String get stepMessageLabel => _en ? 'Text' : 'Text';
+  String get stepOpenUrlHint => _en
+      ? 'Whatever the phone can open: https://, tel:, mailto:, geo:, '
+            'spotify:, ...'
+      : 'Alles, was das Handy öffnen kann: https://, tel:, mailto:, geo:, '
+            'spotify:, ...';
+  String get stepMethod => _en ? 'Method' : 'Methode';
+  String get stepHeaders =>
+      _en ? 'Headers (one per line)' : 'Header (einer pro Zeile)';
+  String get stepBody => 'Body';
+  String get stepPlaceholdersHint => _en
+      ? '{{placeholders}} work here, as on widget cards.'
+      : '{{Platzhalter}} gehen hier, wie auf Widget-Karten.';
+  String get stepWaitSeconds => _en ? 'Seconds' : 'Sekunden';
 }

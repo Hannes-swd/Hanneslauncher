@@ -1,15 +1,16 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import 'action_sequences_controller.dart';
 import 'app_dialogs.dart';
 import 'app_icon.dart';
 import 'app_strings.dart';
 import 'design_tokens.dart';
 import 'design_widgets.dart';
 import 'launcher_entries_controller.dart';
-import 'launcher_entry.dart';
 import 'locale_controller.dart';
 import 'quick_panel_controller.dart';
+import 'sequence_picker.dart';
 import 'text_prompt_dialog.dart';
 
 /// The quick panel: up to five buttons of the user's own that open at the
@@ -166,6 +167,9 @@ String _describe(QuickAction action, AppStrings s) {
     case QuickActionKind.openUrl:
     case QuickActionKind.httpRequest:
       return '${action.kind.label(s)} · ${action.target}';
+    case QuickActionKind.sequence:
+      final name = ActionSequencesController.instance.byId(action.target)?.name;
+      return '${action.kind.label(s)} · ${name ?? s.sequenceMissing}';
     default:
       return action.kind.label(s);
   }
@@ -324,58 +328,43 @@ Future<void> _editTitle(
   );
 }
 
-/// Kind, then whatever that kind needs, then the button's name.
+/// A sequence, then the button's name. Every new button runs a sequence -
+/// built right here if it does not exist yet - so one tap can do as much as
+/// it needs to. Buttons saved with a single action from before keep working.
 Future<QuickAction?> _buildAction(
   BuildContext context,
   AppStrings s, {
   QuickAction? current,
 }) async {
-  final kind = await Navigator.of(context).push<QuickActionKind>(
-    MaterialPageRoute(builder: (context) => const _KindPickerScreen()),
+  final id = await pickSequence(
+    context,
+    title: s.quickPanelWhatHappens,
+    selectedId: current?.kind == QuickActionKind.sequence
+        ? current!.target
+        : null,
   );
-  if (kind == null || !context.mounted) return null;
-
-  var target = '';
-  var suggestedLabel = kind.label(s);
-  if (kind == QuickActionKind.app) {
-    final key = await Navigator.of(context).push<String>(
-      MaterialPageRoute(builder: (context) => const _AppPickerScreen()),
-    );
-    if (key == null || !context.mounted) return null;
-    target = key;
-    suggestedLabel =
-        LauncherEntriesController.instance.byKey(key)?.name ?? key;
-  } else if (kind.needsTarget) {
-    final address = await showAppDialog<String>(
-      context: context,
-      builder: (context) => TextPromptDialog(
-        title: kind == QuickActionKind.httpRequest
-            ? s.quickPanelHttpTitle
-            : s.quickPanelUrlTitle,
-        label: s.quickPanelAddressLabel,
-        initialValue: current?.kind == kind ? current!.target : 'https://',
-        s: s,
-      ),
-    );
-    if (address == null || address.trim().isEmpty || !context.mounted) {
-      return null;
-    }
-    target = address.trim();
-  }
+  if (id == null || !context.mounted) return null;
+  final suggestedLabel =
+      ActionSequencesController.instance.byId(id)?.name ?? '';
 
   final label = await showAppDialog<String>(
     context: context,
     builder: (context) => TextPromptDialog(
       title: s.quickPanelButtonName,
       label: s.nameLabel,
-      initialValue: current?.kind == kind && current!.target == target
+      initialValue: current?.kind == QuickActionKind.sequence &&
+              current!.target == id
           ? current.label
           : suggestedLabel,
       s: s,
     ),
   );
   if (label == null || label.trim().isEmpty) return null;
-  return QuickAction(label: label.trim(), kind: kind, target: target);
+  return QuickAction(
+    label: label.trim(),
+    kind: QuickActionKind.sequence,
+    target: id,
+  );
 }
 
 Future<void> _addAction(BuildContext context, AppStrings s) async {
@@ -444,101 +433,4 @@ Future<void> _editAction(BuildContext context, AppStrings s, int index) async {
       list.removeAt(index);
   }
   await QuickPanelController.instance.update(config.copyWith(actions: list));
-}
-
-class _KindPickerScreen extends StatelessWidget {
-  const _KindPickerScreen();
-
-  @override
-  Widget build(BuildContext context) {
-    final s = AppStrings(LocaleController.instance.value);
-    return Scaffold(
-      appBar: AppBar(title: Text(s.quickPanelWhatHappens)),
-      body: ListView(
-        children: [
-          for (final kind in QuickActionKind.values)
-            ListTile(
-              leading: Icon(kind.icon),
-              title: Text(kind.label(s)),
-              subtitle: Text(s.quickActionKindHint(kind)),
-              onTap: () => Navigator.of(context).pop(kind),
-            ),
-        ],
-      ),
-    );
-  }
-}
-
-/// Installed apps only: folders, web apps and the launcher's own screens all
-/// need the launcher running, which the panel can't count on.
-class _AppPickerScreen extends StatefulWidget {
-  const _AppPickerScreen();
-
-  @override
-  State<_AppPickerScreen> createState() => _AppPickerScreenState();
-}
-
-class _AppPickerScreenState extends State<_AppPickerScreen> {
-  final TextEditingController _search = TextEditingController();
-
-  @override
-  void dispose() {
-    _search.dispose();
-    super.dispose();
-  }
-
-  List<LauncherEntry> _entries() {
-    final query = _search.text.trim().toLowerCase();
-    return [
-      for (final entry in LauncherEntriesController.instance.entries)
-        if (entry.app != null &&
-            (query.isEmpty || entry.name.toLowerCase().contains(query)))
-          entry,
-    ];
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final s = AppStrings(LocaleController.instance.value);
-    return ListenableBuilder(
-      listenable: LauncherEntriesController.instance,
-      builder: (context, child) {
-        final entries = _entries();
-        return Scaffold(
-          appBar: AppBar(title: Text(s.whichApp)),
-          body: !LauncherEntriesController.instance.isLoaded
-              ? const Center(child: CircularProgressIndicator())
-              : Column(
-                  children: [
-                    Padding(
-                      padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
-                      child: TextField(
-                        controller: _search,
-                        onChanged: (_) => setState(() {}),
-                        decoration: InputDecoration(
-                          isDense: true,
-                          hintText: s.searchApps,
-                          prefixIcon: const Icon(Icons.search),
-                        ),
-                      ),
-                    ),
-                    Expanded(
-                      child: ListView.builder(
-                        itemCount: entries.length,
-                        itemBuilder: (context, index) {
-                          final entry = entries[index];
-                          return ListTile(
-                            leading: AppIcon(entry: entry, size: 36),
-                            title: Text(entry.name),
-                            onTap: () => Navigator.of(context).pop(entry.key),
-                          );
-                        },
-                      ),
-                    ),
-                  ],
-                ),
-        );
-      },
-    );
-  }
 }

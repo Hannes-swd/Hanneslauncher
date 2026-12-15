@@ -594,7 +594,10 @@ class _ActionButtonState extends State<_ActionButton> {
     // shows nothing at all by itself, needs the confirmation - and a failure
     // always needs saying, or the tap looks ignored.
     final leaves = switch (widget.element.actionKind) {
-      WidgetActionKind.open || WidgetActionKind.search => true,
+      // A sequence says for itself when a step fails, in a toast.
+      WidgetActionKind.open ||
+      WidgetActionKind.search ||
+      WidgetActionKind.sequence => true,
       WidgetActionKind.http || WidgetActionKind.media => false,
     };
     if (result.success && leaves) return;
@@ -618,6 +621,7 @@ class _ActionButtonState extends State<_ActionButton> {
           WidgetActionKind.search => Icons.search,
           WidgetActionKind.http => Icons.touch_app,
           WidgetActionKind.media => Icons.music_note,
+          WidgetActionKind.sequence => Icons.account_tree_outlined,
         };
     final glyph = _running
         ? SizedBox(

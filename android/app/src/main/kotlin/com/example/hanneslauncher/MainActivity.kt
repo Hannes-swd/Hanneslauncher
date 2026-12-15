@@ -75,6 +75,8 @@ class MainActivity : FlutterActivity() {
     private val terminalChannelName = "hanneslauncher/terminal"
     private val appWidgetsChannelName = "hanneslauncher/app_widgets"
     private val quickPanelChannelName = "hanneslauncher/quick_panel"
+    private val sequencesChannelName = "hanneslauncher/sequences"
+    private var sequencesChannel: MethodChannel? = null
     private val calendarPermissionRequestCode = 4201
     private val importFileRequestCode = 4202
     private val stepsPermissionRequestCode = 4203
@@ -583,6 +585,44 @@ class MainActivity : FlutterActivity() {
                         service?.toggle()
                         result.success(service != null)
                     }
+                    else -> result.notImplemented()
+                }
+            }
+
+        // The user's sequences (SequenceRunner.kt). Compiled on the Dart side,
+        // run here - see sequence_runner.dart for why.
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, sequencesChannelName)
+            .also {
+                sequencesChannel = it
+                SequenceRunner.channel = it
+            }
+            .setMethodCallHandler { call, result ->
+                when (call.method) {
+                    "sync" -> {
+                        SequenceRunner.saveCompiled(this, call.argument<String>("json") ?: "{}")
+                        result.success(null)
+                    }
+                    "run" -> {
+                        val steps = try {
+                            org.json.JSONArray(call.argument<String>("steps") ?: "[]")
+                        } catch (_: Exception) {
+                            org.json.JSONArray()
+                        }
+                        SequenceRunner.run(
+                            this,
+                            runId = call.argument<String>("runId") ?: "",
+                            name = call.argument<String>("name") ?: "",
+                            steps = steps,
+                            stopOnError = call.argument<Boolean>("stopOnError") ?: true,
+                        )
+                        result.success(true)
+                    }
+                    "cancel" -> {
+                        SequenceRunner.cancel(call.argument<String>("runId") ?: "")
+                        result.success(null)
+                    }
+                    "takePendingLauncherStep" ->
+                        result.success(SequenceRunner.takePendingLauncherStep())
                     else -> result.notImplemented()
                 }
             }
@@ -1878,6 +1918,8 @@ class MainActivity : FlutterActivity() {
     }
 
     override fun onDestroy() {
+        // The runner keeps going without Flutter; it just stops reporting.
+        if (SequenceRunner.channel === sequencesChannel) SequenceRunner.channel = null
         try {
             unregisterReceiver(packageReceiver)
         } catch (e: Exception) {

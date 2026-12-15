@@ -1,0 +1,55 @@
+---
+// Sequences (launcher: action_sequences_settings_screen.dart, SequenceRunner.kt).
+// The phone plays the real recording - the "Morning" sequence in its editor,
+// then found under M in the letter bar and run: panel down, two seconds,
+// a timer, the clock app - and the steps light up while it does them
+// (seconds of /media/clips/ablaeufe.mp4).
+import { t, type Lang } from '../i18n/strings';
+interface Props { lang: Lang }
+const s = t(Astro.props.lang).sequences;
+const at = ['0-3.6', '3.6-8.9', '8.9-16'];
+---
+<section id="sequences" class="seq chapter" data-chapter>
+  <div class="wrap seq-grid">
+    <div class="seq-stage">
+      <div class="phone-slot" data-slot="sequences" data-clip="ablaeufe" data-yaw="16" data-pitch="2" data-roll="3">
+        <div class="phone-css"><img src="/media/clips/ablaeufe.webp" alt={t(Astro.props.lang).meta.alt.sequences} width="720" height="1600" loading="lazy" /></div>
+      </div>
+    </div>
+    <div class="seq-copy">
+      <h2 class="display seq-title" data-split>{s.title}</h2>
+      <ol class="seq-steps" data-steps="ablaeufe">
+        {s.steps.map((step, i) => (
+          <li data-at={at[i]}>
+            <span class="seq-dot dots" aria-hidden="true">{i + 1}</span>
+            {step}
+          </li>
+        ))}
+      </ol>
+      <p class="seq-note">{s.note}</p>
+    </div>
+  </div>
+</section>
+
+<style>
+  .seq-grid { display: grid; grid-template-columns: minmax(220px, 34%) minmax(0, 1fr); gap: clamp(var(--s5), 6vw, var(--s7)); align-items: center; min-height: 80svh; }
+  .seq-stage { display: flex; justify-content: center; }
+  .seq-stage .phone-slot { --phone-w: min(34vh, 100%); }
+  .seq-title { font-size: clamp(var(--t4), 5vw, var(--t6)); margin-top: var(--s3); }
+  .seq-steps { list-style: none; margin: var(--s5) 0 0; padding: 0; display: grid; gap: var(--s2); }
+  .seq-steps li {
+    display: flex; align-items: center; gap: var(--s4);
+    padding: var(--s3) var(--s4); border-radius: var(--r-m);
+    font-size: var(--t1); color: var(--ink-2);
+    transition: background-color var(--normal) var(--ease), color var(--normal) var(--ease), transform var(--normal) var(--ease);
+  }
+  .seq-steps li.is-now { background: var(--card); color: var(--ink); transform: translateX(8px); box-shadow: 0 7px 20px rgb(0 0 0 / calc(0.055 * var(--sh))), 0 2px 5px rgb(0 0 0 / calc(0.07 * var(--sh))); }
+  .seq-dot { font-size: var(--t2); width: 1.2em; flex: none; color: var(--accent); }
+  .seq-note { margin: var(--s5) 0 0; color: var(--ink-2); max-width: 52ch; }
+
+  @media (max-width: 860px) {
+    .seq-grid { grid-template-columns: 1fr; }
+    .seq-stage { order: 2; }
+    .seq-stage .phone-slot { --phone-w: min(60vw, 280px); }
+  }
+</style>

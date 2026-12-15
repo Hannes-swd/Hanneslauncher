@@ -19,6 +19,7 @@ const searchItems = [
   ...Object.values(s.clocks.names).map((n) => ({ label: n, id: 'clocks' })),
   ...s.users.aliases.map((label) => ({ label, id: 'users' })),
   ...s.quick.aliases.map((label) => ({ label, id: 'quick' })),
+  ...s.sequences.aliases.map((label) => ({ label, id: 'sequences' })),
 ];
 ---
 <nav class="lbar" aria-label={s.nav.letterBar} data-letterbar>

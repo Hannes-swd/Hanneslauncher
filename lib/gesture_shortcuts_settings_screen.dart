@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import 'action_sequences_controller.dart';
 import 'app_dialogs.dart';
 import 'app_icon.dart';
 import 'app_strings.dart';
@@ -14,6 +15,7 @@ import 'gesture_stroke_view.dart';
 import 'launcher_entries_controller.dart';
 import 'launcher_entry.dart';
 import 'locale_controller.dart';
+import 'sequence_picker.dart';
 import 'text_prompt_dialog.dart';
 
 /// The saved shapes: what each one looks like, what it does, and the one
@@ -430,116 +432,45 @@ Future<bool> _confirmShapeIsDistinct(
 
 // --- picking what a shape does ---------------------------------------------
 
-/// The second step: what should happen. Comes back with the finished action,
-/// or null if it was left without picking one.
+/// The second step: what should happen. That is always a sequence now -
+/// picked from the ones there are, or built right here - so one shape can do
+/// as much as it needs to. Shapes saved with a single action from before
+/// keep working; changing one picks a sequence.
+///
+/// Comes back with the finished action, or null if left without a pick.
 Future<GestureAction?> pickGestureAction(
   BuildContext context,
   AppStrings s, {
   GestureAction? initial,
-}) {
-  return Navigator.of(context).push<GestureAction>(
-    MaterialPageRoute(
-      builder: (context) => _ActionKindScreen(initial: initial),
-    ),
+}) async {
+  final id = await pickSequence(
+    context,
+    title: s.gestureWhatHappens,
+    selectedId: ActionSequencesController.idFromKey(initial?.target ?? ''),
   );
-}
-
-class _ActionKindScreen extends StatelessWidget {
-  const _ActionKindScreen({this.initial});
-
-  final GestureAction? initial;
-
-  @override
-  Widget build(BuildContext context) {
-    final s = AppStrings(LocaleController.instance.value);
-    final design = context.design;
-    return Scaffold(
-      appBar: AppBar(title: Text(s.gestureWhatHappens)),
-      body: ListView(
-        children: [
-          for (final kind in GestureActionKind.values)
-            ListTile(
-              leading: Icon(
-                gestureActionIcon(kind),
-                color: kind == initial?.kind ? design.accent : null,
-              ),
-              title: Text(gestureActionKindLabel(kind, s)),
-              subtitle: Text(gestureActionKindHint(kind, s)),
-              trailing: const Icon(Icons.chevron_right),
-              onTap: () => _pickTarget(context, kind, s, initial),
-            ),
-        ],
-      ),
-    );
-  }
-
-  /// Each kind needs a different second question - or, for the settings
-  /// panel, none at all. Whatever comes back is popped all the way out to
-  /// the caller of [pickGestureAction].
-  Future<void> _pickTarget(
-    BuildContext context,
-    GestureActionKind kind,
-    AppStrings s,
-    GestureAction? initial,
-  ) async {
-    // Only carried over when the kind hasn't changed - a package name is not
-    // a starting point for an address.
-    final previous = initial?.kind == kind ? initial : null;
-    final GestureAction? action;
-    switch (kind) {
-      case GestureActionKind.entry:
-        final key = await Navigator.of(context).push<String>(
-          MaterialPageRoute(builder: (context) => const _EntryPickerScreen()),
-        );
-        action = key == null
-            ? null
-            : GestureAction(kind: kind, target: key);
-
-      case GestureActionKind.address:
-        if (!context.mounted) return;
-        final url = await showAppDialog<String>(
-          context: context,
-          builder: (context) => TextPromptDialog(
-            title: s.gestureActionKindAddress,
-            label: s.urlLabel,
-            initialValue: previous?.target ?? '',
-            s: s,
-          ),
-        );
-        action = url == null || url.trim().isEmpty
-            ? null
-            : GestureAction(kind: kind, target: url.trim());
-
-      case GestureActionKind.timer:
-        if (!context.mounted) return;
-        final seconds = await showAppDialog<int>(
-          context: context,
-          builder: (context) =>
-              _TimerLengthDialog(initialSeconds: previous?.seconds ?? 300),
-        );
-        action = seconds == null || seconds <= 0
-            ? null
-            : GestureAction(kind: kind, seconds: seconds);
-
-      case GestureActionKind.settings:
-        action = const GestureAction(kind: GestureActionKind.settings);
-    }
-    if (action == null || !context.mounted) return;
-    Navigator.of(context).pop(action);
-  }
+  if (id == null) return null;
+  // A sequence is an entry, so it is stored the same way an app is.
+  return GestureAction(
+    kind: GestureActionKind.entry,
+    target: ActionSequencesController.pinKeyFor(id),
+  );
 }
 
 /// Everything the app list can show, in the order the pinned apps screen
 /// uses it: the handful of folders, web apps and built-ins first, the
-/// hundreds of packages after them.
-class _EntryPickerScreen extends StatefulWidget {
-  const _EntryPickerScreen();
+/// hundreds of packages after them. Also what a sequence step picks from -
+/// [appsOnly] narrows it to installed apps, [excludeKey] leaves one out.
+class EntryPickerScreen extends StatefulWidget {
+  const EntryPickerScreen({super.key, this.appsOnly = false, this.excludeKey});
+
+  final bool appsOnly;
+  final String? excludeKey;
 
   @override
-  State<_EntryPickerScreen> createState() => _EntryPickerScreenState();
+  State<EntryPickerScreen> createState() => _EntryPickerScreenState();
 }
 
-class _EntryPickerScreenState extends State<_EntryPickerScreen> {
+class _EntryPickerScreenState extends State<EntryPickerScreen> {
   final TextEditingController _search = TextEditingController();
 
   @override
@@ -559,7 +490,10 @@ class _EntryPickerScreenState extends State<_EntryPickerScreen> {
     final query = _search.text.trim().toLowerCase();
     final matching = [
       for (final entry in all)
-        if (query.isEmpty || entry.name.toLowerCase().contains(query)) entry,
+        if ((query.isEmpty || entry.name.toLowerCase().contains(query)) &&
+            (!widget.appsOnly || entry.app != null) &&
+            entry.key != widget.excludeKey)
+          entry,
     ];
     return [
       for (final entry in matching)
@@ -598,6 +532,15 @@ class _EntryPickerScreenState extends State<_EntryPickerScreen> {
                         ),
                       ),
                     ),
+                    if (!widget.appsOnly && _search.text.trim().isEmpty)
+                      SequenceChoiceTile(
+                        excludeId: ActionSequencesController.idFromKey(
+                          widget.excludeKey ?? '',
+                        ),
+                        onPicked: (id) => Navigator.of(
+                          context,
+                        ).pop(ActionSequencesController.pinKeyFor(id)),
+                      ),
                     Expanded(
                       child: ListView.builder(
                         itemCount: entries.length,
@@ -622,16 +565,16 @@ class _EntryPickerScreenState extends State<_EntryPickerScreen> {
 
 /// How long the countdown runs. The presets are the ones a kitchen timer has
 /// on its face; anything else is typed in as minutes.
-class _TimerLengthDialog extends StatefulWidget {
-  const _TimerLengthDialog({required this.initialSeconds});
+class TimerLengthDialog extends StatefulWidget {
+  const TimerLengthDialog({super.key, required this.initialSeconds});
 
   final int initialSeconds;
 
   @override
-  State<_TimerLengthDialog> createState() => _TimerLengthDialogState();
+  State<TimerLengthDialog> createState() => _TimerLengthDialogState();
 }
 
-class _TimerLengthDialogState extends State<_TimerLengthDialog> {
+class _TimerLengthDialogState extends State<TimerLengthDialog> {
   static const _presets = [60, 180, 300, 600, 900, 1800, 2700, 3600];
 
   late final TextEditingController _minutes = TextEditingController(

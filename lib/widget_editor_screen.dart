@@ -24,6 +24,7 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 
+import 'action_sequences_controller.dart';
 import 'app_dialogs.dart';
 import 'app_icon.dart';
 import 'app_strings.dart';
@@ -37,6 +38,7 @@ import 'header_text_format.dart';
 import 'launcher_entries_controller.dart';
 import 'locale_controller.dart';
 import 'panel_blocks_controller.dart';
+import 'sequence_picker.dart';
 import 'text_prompt_dialog.dart';
 import 'widget_action.dart';
 import 'widget_canvas_editor.dart';
@@ -631,6 +633,11 @@ class _LinkedEntryPickerState extends State<_LinkedEntryPicker> {
                         ),
                         title: Text(s.openOnTapNone),
                         onTap: () => Navigator.of(context).pop(''),
+                      ),
+                      SequenceChoiceTile(
+                        onPicked: (id) => Navigator.of(
+                          context,
+                        ).pop(ActionSequencesController.pinKeyFor(id)),
                       ),
                       const Divider(height: 1),
                     ],

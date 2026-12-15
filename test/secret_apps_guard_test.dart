@@ -160,6 +160,11 @@ void main() {
       // Only sends the quick panel's buttons out (packages Dart picked from
       // the already filtered entries) and reads booleans back.
       'hanneslauncher/quick_panel',
+      // Sends the user's sequences out, compiled in Dart from the already
+      // filtered entries - a hidden app's key resolves to nothing there and
+      // becomes a failed step. What comes back is progress by step number,
+      // never a package or a name.
+      'hanneslauncher/sequences',
       'hanneslauncher/system_apps',
       'hanneslauncher/system_gestures',
       // Asks for, and whether there is, access to /sdcard - nothing about
@@ -226,11 +231,14 @@ void main() {
     //   getLaunchIntentForPackage -> IconPacks, plus launchIntentFor() for
     //     the animated start and the split-screen pair. Both of those are
     //     handed a package by Dart and answer with an intent or nothing;
-    //     neither can be asked "which apps are there".
+    //     neither can be asked "which apps are there". PhoneActions has two
+    //     more (an app, and a pair's second app), used by the quick panel and
+    //     the sequence runner, likewise only for a package Dart named.
     //   getShortcuts/getShortcutIconDrawable/startShortcut/pinShortcuts ->
     //     AppShortcuts, likewise only ever about a package Dart named first.
-    //   QuickPanelService -> getApplicationIcon/getLaunchIntentForPackage
-    //     for a button's package (picked in Dart from the filtered entries),
+    //   QuickPanelService -> getApplicationIcon for a button's package
+    //     (picked in Dart from the filtered entries; its launches go through
+    //     PhoneActions),
     //     resolveActivity to tell the home app apart; nothing goes back.
     //     getShortcuts is the one to watch: dropped from the query, it
     //     enumerates every app on the phone, hidden ones included.
@@ -240,7 +248,7 @@ void main() {
       'getApplicationLabel': 3,
       'getApplicationInfo': 3,
       'getApplicationIcon': 3,
-      'getLaunchIntentForPackage': 3,
+      'getLaunchIntentForPackage': 4,
       'getResourcesForApplication': 1,
       'getPackageInfo': 2,
       'resolveActivity': 3,

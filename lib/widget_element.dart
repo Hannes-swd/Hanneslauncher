@@ -60,6 +60,10 @@ enum WidgetActionKind {
   /// nothing else; the same permission the lock screen's own controls need
   /// (see `MediaSession`).
   media,
+
+  /// Runs one of the user's sequences, named by
+  /// [WidgetElement.actionSequenceId] - and uses nothing else.
+  sequence,
 }
 
 /// Which of Android's media transport controls a [WidgetActionKind.media]
@@ -203,6 +207,7 @@ class WidgetElement {
     this.actionToggleSource = '',
     this.actionKind = WidgetActionKind.http,
     this.actionMediaCommand = WidgetMediaCommand.playPause,
+    this.actionSequenceId = '',
     this.inputName = '',
     this.inputHint = '',
     this.inputKeyboard = WidgetInputKeyboard.text,
@@ -278,6 +283,10 @@ class WidgetElement {
   /// transport command the tap sends.
   final WidgetMediaCommand actionMediaCommand;
 
+  /// Action only, when [actionKind] is [WidgetActionKind.sequence]: which
+  /// sequence the tap runs.
+  final String actionSequenceId;
+
   /// Input: the name this field is referenced by, as `{{eingabe.<name>}}`.
   /// Results and a text element in a mode other than [WidgetTextMode.free]:
   /// the name of the input field being watched.
@@ -340,6 +349,7 @@ class WidgetElement {
     String? actionToggleSource,
     WidgetActionKind? actionKind,
     WidgetMediaCommand? actionMediaCommand,
+    String? actionSequenceId,
     String? inputName,
     String? inputHint,
     WidgetInputKeyboard? inputKeyboard,
@@ -375,6 +385,7 @@ class WidgetElement {
       actionToggleSource: actionToggleSource ?? this.actionToggleSource,
       actionKind: actionKind ?? this.actionKind,
       actionMediaCommand: actionMediaCommand ?? this.actionMediaCommand,
+      actionSequenceId: actionSequenceId ?? this.actionSequenceId,
       inputName: inputName ?? this.inputName,
       inputHint: inputHint ?? this.inputHint,
       inputKeyboard: inputKeyboard ?? this.inputKeyboard,
@@ -412,6 +423,7 @@ class WidgetElement {
     'actionToggleSource': actionToggleSource,
     'actionKind': actionKind.name,
     'actionMediaCommand': actionMediaCommand.name,
+    if (actionSequenceId.isNotEmpty) 'actionSequenceId': actionSequenceId,
     'inputName': inputName,
     'inputHint': inputHint,
     'inputKeyboard': inputKeyboard.name,
@@ -463,6 +475,7 @@ class WidgetElement {
     // those all sent a request - which is exactly the fallback.
     actionKind: _actionKindFromName(json['actionKind']),
     actionMediaCommand: _mediaCommandFromName(json['actionMediaCommand']),
+    actionSequenceId: json['actionSequenceId'] as String? ?? '',
     inputName: json['inputName'] as String? ?? '',
     inputHint: json['inputHint'] as String? ?? '',
     inputKeyboard: _inputKeyboardFromName(json['inputKeyboard']),
@@ -618,4 +631,6 @@ const Map<String, IconData> widgetIcons = {
   'skip_previous': Icons.skip_previous,
   'skip_next': Icons.skip_next,
   'music': Icons.music_note,
+  // The default on a button that runs a sequence.
+  'flow': Icons.account_tree_outlined,
 };

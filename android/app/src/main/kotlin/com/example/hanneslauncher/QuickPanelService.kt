@@ -12,10 +12,6 @@ import android.graphics.Color
 import android.graphics.PixelFormat
 import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
-import android.hardware.camera2.CameraCharacteristics
-import android.hardware.camera2.CameraManager
-import android.media.AudioManager
-import android.net.Uri
 import android.os.Build
 import android.os.Handler
 import android.os.Looper
@@ -23,7 +19,6 @@ import android.provider.Settings
 import android.text.TextUtils
 import android.util.TypedValue
 import android.view.Gravity
-import android.view.KeyEvent
 import android.view.View
 import android.view.WindowManager
 import android.view.accessibility.AccessibilityEvent
@@ -33,8 +28,6 @@ import android.widget.LinearLayout
 import android.widget.TextView
 import android.widget.Toast
 import org.json.JSONObject
-import java.net.HttpURLConnection
-import java.net.URL
 
 /**
  * The quick panel: a small window at the bottom of the screen with a handful
@@ -62,9 +55,6 @@ class QuickPanelService : AccessibilityService() {
     // it is closing. The panel itself and the system UI are not "an app".
     private var foregroundPackage: String? = null
 
-    private var torchOn = false
-    private var torchCallback: CameraManager.TorchCallback? = null
-
     override fun onServiceConnected() {
         super.onServiceConnected()
         running = this
@@ -77,16 +67,8 @@ class QuickPanelService : AccessibilityService() {
             accessibilityButtonController.registerAccessibilityButtonCallback(callback, main)
             buttonCallback = callback
         }
-        val cameras = getSystemService(Context.CAMERA_SERVICE) as? CameraManager
-        if (cameras != null) {
-            val callback = object : CameraManager.TorchCallback() {
-                override fun onTorchModeChanged(cameraId: String, enabled: Boolean) {
-                    torchOn = enabled
-                }
-            }
-            cameras.registerTorchCallback(callback, main)
-            torchCallback = callback
-        }
+        // So "toggle" knows what the torch is doing right now.
+        PhoneActions.trackTorch(this)
     }
 
     override fun onAccessibilityEvent(event: AccessibilityEvent?) {
@@ -103,9 +85,6 @@ class QuickPanelService : AccessibilityService() {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
             (buttonCallback as? AccessibilityButtonController.AccessibilityButtonCallback)
                 ?.let { accessibilityButtonController.unregisterAccessibilityButtonCallback(it) }
-        }
-        torchCallback?.let {
-            (getSystemService(Context.CAMERA_SERVICE) as? CameraManager)?.unregisterTorchCallback(it)
         }
         if (running === this) running = null
         super.onDestroy()
@@ -319,6 +298,7 @@ class QuickPanelService : AccessibilityService() {
         "playPause" -> "⏯️"
         "openUrl" -> "🌐"
         "httpRequest" -> "⚡"
+        "sequence" -> "▶️"
         else -> "•"
     }
 
@@ -326,16 +306,8 @@ class QuickPanelService : AccessibilityService() {
 
     private fun run(kind: String, target: String) {
         when (kind) {
-            "app" -> {
-                val intent = packageManager.getLaunchIntentForPackage(target)
-                if (intent == null) {
-                    toast("App nicht gefunden")
-                } else {
-                    intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-                    startActivity(intent)
-                }
-            }
-            "closeApp" -> closeForegroundApp()
+            "app" -> PhoneActions.launchApp(this, target)?.let { toast(it) }
+            "closeApp" -> closeApp(null)
             "back" -> performGlobalAction(GLOBAL_ACTION_BACK)
             "home" -> performGlobalAction(GLOBAL_ACTION_HOME)
             "recents" -> performGlobalAction(GLOBAL_ACTION_RECENTS)
@@ -352,38 +324,40 @@ class QuickPanelService : AccessibilityService() {
             } else {
                 toast("Braucht Android 9")
             }
-            "flashlight" -> toggleTorch()
-            "batterySaver" -> toggleBatterySaver()
-            "playPause" -> {
-                val audio = getSystemService(Context.AUDIO_SERVICE) as AudioManager
-                audio.dispatchMediaKeyEvent(KeyEvent(KeyEvent.ACTION_DOWN, KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE))
-                audio.dispatchMediaKeyEvent(KeyEvent(KeyEvent.ACTION_UP, KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE))
-            }
-            "openUrl" -> try {
-                startActivity(
-                    Intent(Intent.ACTION_VIEW, Uri.parse(target.trim()))
-                        .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
-                )
-            } catch (_: Exception) {
-                toast("Keine App kann diese Adresse öffnen")
-            }
+            "flashlight" -> PhoneActions.torch(this, "toggle")?.let { toast(it) }
+            "batterySaver" -> toast(PhoneActions.batterySaver(this))
+            "playPause" -> PhoneActions.media(this, "playPause")
+            "openUrl" -> PhoneActions.openUrl(this, target)?.let { toast(it) }
             "httpRequest" -> callUrl(target.trim())
+            // One of the user's own sequences - see SequenceRunner.kt.
+            "sequence" -> SequenceRunner.requestRun(this, target)
             else -> toast("Unbekannte Aktion")
         }
     }
 
-    // Android lets no app end another one in front. What it does allow is
-    // ending one in the background: so home first, then the process of the
-    // app that was in front - which is what "closing" it amounts to.
-    private fun closeForegroundApp() {
-        val pkg = foregroundPackage
-        performGlobalAction(GLOBAL_ACTION_HOME)
-        if (pkg == null || isLauncherPackage(pkg)) return
+    /**
+     * Ends an app. Android lets no app end another one in front. What it
+     * does allow is ending one in the background: so home first, then the
+     * process of the app - which is what "closing" it amounts to.
+     *
+     * [pkg] null means whichever app is in front. Also a step of a sequence,
+     * which is why it answers with an error message rather than a toast.
+     */
+    fun closeApp(pkg: String?): String? {
+        val target = pkg ?: foregroundPackage
+        if (target == null || isLauncherPackage(target)) {
+            performGlobalAction(GLOBAL_ACTION_HOME)
+            return null
+        }
+        if (pkg == null || pkg == foregroundPackage) {
+            performGlobalAction(GLOBAL_ACTION_HOME)
+            foregroundPackage = null
+        }
         main.postDelayed({
             val am = getSystemService(Context.ACTIVITY_SERVICE) as ActivityManager
-            am.killBackgroundProcesses(pkg)
+            am.killBackgroundProcesses(target)
         }, 600)
-        foregroundPackage = null
+        return null
     }
 
     private fun isLauncherPackage(pkg: String): Boolean {
@@ -392,60 +366,11 @@ class QuickPanelService : AccessibilityService() {
         return resolved?.activityInfo?.packageName == pkg
     }
 
-    private fun toggleTorch() {
-        val cameras = getSystemService(Context.CAMERA_SERVICE) as? CameraManager ?: return
-        try {
-            val id = cameras.cameraIdList.firstOrNull {
-                cameras.getCameraCharacteristics(it)
-                    .get(CameraCharacteristics.FLASH_INFO_AVAILABLE) == true
-            }
-            if (id == null) {
-                toast("Keine Taschenlampe gefunden")
-                return
-            }
-            cameras.setTorchMode(id, !torchOn)
-        } catch (e: Exception) {
-            toast("Taschenlampe gerade nicht verfügbar")
-        }
-    }
-
-    // The battery saver is behind WRITE_SECURE_SETTINGS, which only adb can
-    // hand to an app like this one. With it, the switch flips right here;
-    // without it, its settings page opens instead of nothing happening.
-    private fun toggleBatterySaver() {
-        if (canWriteSecureSettings(this)) {
-            try {
-                val on = Settings.Global.getInt(contentResolver, "low_power", 0) == 1
-                Settings.Global.putInt(contentResolver, "low_power", if (on) 0 else 1)
-                toast(if (on) "Energiesparmodus aus" else "Energiesparmodus an")
-                return
-            } catch (_: Exception) {
-            }
-        }
-        try {
-            startActivity(
-                Intent(Settings.ACTION_BATTERY_SAVER_SETTINGS)
-                    .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
-            )
-        } catch (_: Exception) {
-            toast("Energiespar-Einstellungen nicht gefunden")
-        }
-    }
-
     // A smart home switch, a webhook: called in the background, and only the
     // outcome is shown.
     private fun callUrl(address: String) {
         Thread {
-            val message = try {
-                val connection = URL(address).openConnection() as HttpURLConnection
-                connection.connectTimeout = 8000
-                connection.readTimeout = 8000
-                val code = connection.responseCode
-                connection.disconnect()
-                if (code in 200..299) "Erledigt" else "Fehler: HTTP $code"
-            } catch (e: Exception) {
-                "Nicht erreichbar"
-            }
+            val message = PhoneActions.http("GET", address) ?: "Erledigt"
             main.post { toast(message) }
         }.start()
     }

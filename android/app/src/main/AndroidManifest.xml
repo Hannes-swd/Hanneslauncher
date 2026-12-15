@@ -2,6 +2,13 @@
     xmlns:tools="http://schemas.android.com/tools">
     <!-- Required so the panel widgets can fetch their data sources. -->
     <uses-permission android:name="android.permission.INTERNET"/>
+    <!-- The "vibrate" step of a sequence (SequenceRunner.kt). A normal
+         permission: granted at install, no prompt. -->
+    <uses-permission android:name="android.permission.VIBRATE"/>
+    <!-- The timer: the drawn shape's and the sequence step's. Android's docs
+         ask for it on ACTION_SET_TIMER; most clock apps don't check, some do.
+         A normal permission as well. -->
+    <uses-permission android:name="com.android.alarm.permission.SET_ALARM"/>
     <!-- Only the coarse variant: a weather widget needs the town, not the
          street, and this asks for the less invasive permission. -->
     <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION"/>

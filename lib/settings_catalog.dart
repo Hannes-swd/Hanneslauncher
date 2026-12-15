@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'app_customize_screen.dart';
 import 'app_dialogs.dart';
 import 'app_list_settings_screen.dart';
+import 'action_sequences_settings_screen.dart';
 import 'app_pairs_settings_screen.dart';
 import 'app_strings.dart';
 import 'charging_animation_controller.dart';
@@ -428,6 +429,20 @@ List<SettingsEntry> buildSettingsCatalog({
         'zwei', 'two', 'multitasking', 'mehrfenster',
       ],
       onTap: (context) => _push(context, const AppPairsSettingsScreen()),
+    ),
+    SettingsEntry(
+      icon: Icons.account_tree_outlined,
+      title: s.sequences,
+      section: SettingsSection.apps,
+      subtitle: s.sequencesSubtitle,
+      keywords: const [
+        'ablauf', 'abläufe', 'ablaeufe', 'sequence', 'sequences', 'aktion',
+        'aktionen', 'action', 'actions', 'automation', 'automatisierung',
+        'makro', 'macro', 'routine', 'workflow', 'schritte', 'steps',
+        'taschenlampe', 'kamera', 'api', 'webhook', 'shortcut',
+      ],
+      onTap: (context) =>
+          _push(context, const ActionSequencesSettingsScreen()),
     ),
     SettingsEntry(
       icon: Icons.apps_outlined,

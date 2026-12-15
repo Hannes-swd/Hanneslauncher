@@ -20,6 +20,7 @@ clip widget_drag 0 7.0
 clip draw 0.4 4.3
 clip search 0.6 7.0
 clip quickpanel 1.2 18.0
+clip ablaeufe 0.8 16.8
 for c in digital roman bars dotmatrix splitflap orbit vertical custom; do
   ffmpeg -v error -y -i "raw/clock_$c.png" -vf "crop=1064:2364:8:18,scale=720:1600:flags=lanczos" -q:v 82 "../public/media/shots/clock_$c.webp"
 done

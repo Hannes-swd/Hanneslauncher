@@ -4,6 +4,7 @@ import 'app_launcher.dart';
 import 'app_list_settings_controller.dart';
 import 'app_list_view.dart';
 import 'auto_backup_service.dart';
+import 'builtin_entries.dart';
 import 'calendar_controller.dart';
 import 'charging_animation_controller.dart';
 import 'charging_animation_overlay.dart';
@@ -15,12 +16,14 @@ import 'design_controller.dart';
 import 'design_tokens.dart';
 import 'device_stats_controller.dart';
 import 'fluid_motion.dart';
+import 'folder_sheet.dart';
 import 'haptics.dart';
 import 'home_reset.dart';
 import 'icon_pack_controller.dart';
 import 'icon_theme_controller.dart';
 import 'intro_tutorial_controller.dart';
 import 'intro_tutorial_overlay.dart';
+import 'launcher_entries_controller.dart';
 import 'locale_controller.dart';
 import 'lock_wallpaper_controller.dart';
 import 'notifications_controller.dart';
@@ -28,6 +31,7 @@ import 'offline_mode_controller.dart';
 import 'panel_scroll.dart';
 import 'panel_view.dart';
 import 'panel_visibility.dart';
+import 'sequence_runner.dart';
 import 'system_gesture_exclusion.dart';
 import 'update_controller.dart';
 import 'users_controller.dart';
@@ -194,6 +198,11 @@ class _LauncherRootState extends State<LauncherRoot>
     // a new intent to the running activity, so this is the only place it can
     // be heard at all - see home_reset.dart.
     AppLauncher.onHomePressed = _onHomePressed;
+    // The steps of a sequence that need the launcher's own screen: a folder,
+    // a built-in, the panel. Everything else runs natively.
+    SequenceRunner.instance.start(
+      SequenceHost(openPanel: _openPanel, openEntry: _openForSequence),
+    );
     IntroTutorialController.instance.step.addListener(_onTutorialStep);
     _startUp();
     // The panel's web pages and Android widgets are built a moment after
@@ -380,6 +389,20 @@ class _LauncherRootState extends State<LauncherRoot>
     if (_controller.value == 1) return;
     settle(_controller, 1);
     _refreshPanelData();
+  }
+
+  /// A folder or built-in a sequence step asked for, with the launcher just
+  /// brought to the front for it.
+  Future<void> _openForSequence(String key) async {
+    if (!mounted) return;
+    await LauncherEntriesController.instance.load();
+    final entry = LauncherEntriesController.instance.byKey(key);
+    if (entry == null || !mounted) return;
+    if (entry.isFolder) {
+      showFolderSheet(context, entry.folder!);
+    } else if (entry.isBuiltIn) {
+      await openBuiltIn(context, entry.builtIn!);
+    }
   }
 
   /// Puts the screen where the walk-through's next step is. The first steps
