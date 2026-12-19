@@ -3,6 +3,7 @@ import 'dart:io';
 import 'package:flutter/material.dart';
 
 import 'app_strings.dart';
+import 'cover_image.dart';
 import 'design_tokens.dart';
 import 'design_widgets.dart';
 import 'locale_controller.dart';
@@ -296,7 +297,7 @@ class _CurrentWallpaper extends StatelessWidget {
                     color: design.fillSubtle,
                     child: const Icon(Icons.movie_outlined),
                   )
-                : Image.file(current, fit: BoxFit.cover),
+                : CoverImage(current),
           ),
         ),
         SizedBox(width: design.spaceMd),

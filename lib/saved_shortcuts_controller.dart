@@ -5,6 +5,7 @@ import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'app_shortcuts.dart';
+import 'known_files.dart';
 import 'picked_image_store.dart';
 import 'pinned_apps_controller.dart';
 
@@ -43,12 +44,7 @@ class SavedShortcut {
   /// - the cache file it came from is one Android may delete at any time.
   final String? iconPath;
 
-  File? get iconFile {
-    final path = iconPath;
-    if (path == null) return null;
-    final file = File(path);
-    return file.existsSync() ? file : null;
-  }
+  File? get iconFile => knownFile(iconPath);
 
   SavedShortcut copyWith({String? name, String? iconPath}) => SavedShortcut(
     id: id,
@@ -98,9 +94,17 @@ class SavedShortcutsController extends ValueNotifier<List<SavedShortcut>> {
   /// Reads the stored shortcuts once. Later calls do nothing: what's in
   /// memory is by then the newer state, and re-reading would throw away
   /// shortcuts saved since.
-  Future<void> load() async {
-    if (_loaded) return;
+  Future<void> load() {
+    // A caller that comes in while the first read is still running waits
+    // for that read instead of going on with the values not loaded yet.
+    if (_loaded) return _loadDone ?? Future.value();
     _loaded = true;
+    return _loadDone = _readStored();
+  }
+
+  Future<void>? _loadDone;
+
+  Future<void> _readStored() async {
     final prefs = await SharedPreferences.getInstance();
     final raw = prefs.getStringList(_key);
     if (raw == null) return;

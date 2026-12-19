@@ -1,9 +1,9 @@
-import 'dart:async';
 import 'dart:math';
 
 import 'package:flutter/material.dart';
 
 import 'clock_settings_controller.dart';
+import 'clock_ticker.dart';
 import 'locale_controller.dart';
 import 'system_app_launcher.dart';
 
@@ -105,23 +105,33 @@ class DigitalClock extends StatefulWidget {
 }
 
 class _DigitalClockState extends State<DigitalClock> {
-  late DateTime _now = DateTime.now();
-  Timer? _timer;
+  late DateTime _now = ClockTicker.instance.now;
 
   @override
   void initState() {
     super.initState();
-    _timer = Timer.periodic(const Duration(seconds: 1), (_) {
-      Future.microtask(() {
-        if (!mounted) return;
-        setState(() => _now = DateTime.now());
-      });
-    });
+    // One shared tick, paused while the launcher can't be seen - see
+    // clock_ticker.dart.
+    ClockTicker.instance.addListener(_onTick);
+    _now = ClockTicker.instance.now;
+  }
+
+  void _onTick() {
+    if (!mounted) return;
+    // Only hours and minutes are drawn, so the other 59 ticks of a minute
+    // would rebuild the same picture.
+    final now = ClockTicker.instance.now;
+    if (now.minute == _now.minute &&
+        now.hour == _now.hour &&
+        now.day == _now.day) {
+      return;
+    }
+    setState(() => _now = now);
   }
 
   @override
   void dispose() {
-    _timer?.cancel();
+    ClockTicker.instance.removeListener(_onTick);
     super.dispose();
   }
 
@@ -193,23 +203,33 @@ class RomanClock extends StatefulWidget {
 }
 
 class _RomanClockState extends State<RomanClock> {
-  late DateTime _now = DateTime.now();
-  Timer? _timer;
+  late DateTime _now = ClockTicker.instance.now;
 
   @override
   void initState() {
     super.initState();
-    _timer = Timer.periodic(const Duration(seconds: 1), (_) {
-      Future.microtask(() {
-        if (!mounted) return;
-        setState(() => _now = DateTime.now());
-      });
-    });
+    // One shared tick, paused while the launcher can't be seen - see
+    // clock_ticker.dart.
+    ClockTicker.instance.addListener(_onTick);
+    _now = ClockTicker.instance.now;
+  }
+
+  void _onTick() {
+    if (!mounted) return;
+    // Only hours and minutes are drawn, so the other 59 ticks of a minute
+    // would rebuild the same picture.
+    final now = ClockTicker.instance.now;
+    if (now.minute == _now.minute &&
+        now.hour == _now.hour &&
+        now.day == _now.day) {
+      return;
+    }
+    setState(() => _now = now);
   }
 
   @override
   void dispose() {
-    _timer?.cancel();
+    ClockTicker.instance.removeListener(_onTick);
     super.dispose();
   }
 
@@ -315,23 +335,27 @@ class BarsClock extends StatefulWidget {
 }
 
 class _BarsClockState extends State<BarsClock> {
-  late DateTime _now = DateTime.now();
-  Timer? _timer;
+  late DateTime _now = ClockTicker.instance.now;
 
   @override
   void initState() {
     super.initState();
-    _timer = Timer.periodic(const Duration(seconds: 1), (_) {
-      Future.microtask(() {
-        if (!mounted) return;
-        setState(() => _now = DateTime.now());
-      });
-    });
+    // One shared tick, paused while the launcher can't be seen - see
+    // clock_ticker.dart.
+    ClockTicker.instance.addListener(_onTick);
+    _now = ClockTicker.instance.now;
+  }
+
+  void _onTick() {
+    if (!mounted) return;
+    // Shows the seconds, so every tick is a new picture.
+    final now = ClockTicker.instance.now;
+    setState(() => _now = now);
   }
 
   @override
   void dispose() {
-    _timer?.cancel();
+    ClockTicker.instance.removeListener(_onTick);
     super.dispose();
   }
 
@@ -448,23 +472,33 @@ class DotMatrixClock extends StatefulWidget {
 }
 
 class _DotMatrixClockState extends State<DotMatrixClock> {
-  late DateTime _now = DateTime.now();
-  Timer? _timer;
+  late DateTime _now = ClockTicker.instance.now;
 
   @override
   void initState() {
     super.initState();
-    _timer = Timer.periodic(const Duration(seconds: 1), (_) {
-      Future.microtask(() {
-        if (!mounted) return;
-        setState(() => _now = DateTime.now());
-      });
-    });
+    // One shared tick, paused while the launcher can't be seen - see
+    // clock_ticker.dart.
+    ClockTicker.instance.addListener(_onTick);
+    _now = ClockTicker.instance.now;
+  }
+
+  void _onTick() {
+    if (!mounted) return;
+    // Only hours and minutes are drawn, so the other 59 ticks of a minute
+    // would rebuild the same picture.
+    final now = ClockTicker.instance.now;
+    if (now.minute == _now.minute &&
+        now.hour == _now.hour &&
+        now.day == _now.day) {
+      return;
+    }
+    setState(() => _now = now);
   }
 
   @override
   void dispose() {
-    _timer?.cancel();
+    ClockTicker.instance.removeListener(_onTick);
     super.dispose();
   }
 
@@ -658,23 +692,33 @@ class SplitFlapClock extends StatefulWidget {
 }
 
 class _SplitFlapClockState extends State<SplitFlapClock> {
-  late DateTime _now = DateTime.now();
-  Timer? _timer;
+  late DateTime _now = ClockTicker.instance.now;
 
   @override
   void initState() {
     super.initState();
-    _timer = Timer.periodic(const Duration(seconds: 1), (_) {
-      Future.microtask(() {
-        if (!mounted) return;
-        setState(() => _now = DateTime.now());
-      });
-    });
+    // One shared tick, paused while the launcher can't be seen - see
+    // clock_ticker.dart.
+    ClockTicker.instance.addListener(_onTick);
+    _now = ClockTicker.instance.now;
+  }
+
+  void _onTick() {
+    if (!mounted) return;
+    // Only hours and minutes are drawn, so the other 59 ticks of a minute
+    // would rebuild the same picture.
+    final now = ClockTicker.instance.now;
+    if (now.minute == _now.minute &&
+        now.hour == _now.hour &&
+        now.day == _now.day) {
+      return;
+    }
+    setState(() => _now = now);
   }
 
   @override
   void dispose() {
-    _timer?.cancel();
+    ClockTicker.instance.removeListener(_onTick);
     super.dispose();
   }
 
@@ -913,23 +957,27 @@ class OrbitClock extends StatefulWidget {
 }
 
 class _OrbitClockState extends State<OrbitClock> {
-  late DateTime _now = DateTime.now();
-  Timer? _timer;
+  late DateTime _now = ClockTicker.instance.now;
 
   @override
   void initState() {
     super.initState();
-    _timer = Timer.periodic(const Duration(seconds: 1), (_) {
-      Future.microtask(() {
-        if (!mounted) return;
-        setState(() => _now = DateTime.now());
-      });
-    });
+    // One shared tick, paused while the launcher can't be seen - see
+    // clock_ticker.dart.
+    ClockTicker.instance.addListener(_onTick);
+    _now = ClockTicker.instance.now;
+  }
+
+  void _onTick() {
+    if (!mounted) return;
+    // Shows the seconds, so every tick is a new picture.
+    final now = ClockTicker.instance.now;
+    setState(() => _now = now);
   }
 
   @override
   void dispose() {
-    _timer?.cancel();
+    ClockTicker.instance.removeListener(_onTick);
     super.dispose();
   }
 
@@ -1059,23 +1107,33 @@ class VerticalClock extends StatefulWidget {
 }
 
 class _VerticalClockState extends State<VerticalClock> {
-  late DateTime _now = DateTime.now();
-  Timer? _timer;
+  late DateTime _now = ClockTicker.instance.now;
 
   @override
   void initState() {
     super.initState();
-    _timer = Timer.periodic(const Duration(seconds: 1), (_) {
-      Future.microtask(() {
-        if (!mounted) return;
-        setState(() => _now = DateTime.now());
-      });
-    });
+    // One shared tick, paused while the launcher can't be seen - see
+    // clock_ticker.dart.
+    ClockTicker.instance.addListener(_onTick);
+    _now = ClockTicker.instance.now;
+  }
+
+  void _onTick() {
+    if (!mounted) return;
+    // Only hours and minutes are drawn, so the other 59 ticks of a minute
+    // would rebuild the same picture.
+    final now = ClockTicker.instance.now;
+    if (now.minute == _now.minute &&
+        now.hour == _now.hour &&
+        now.day == _now.day) {
+      return;
+    }
+    setState(() => _now = now);
   }
 
   @override
   void dispose() {
-    _timer?.cancel();
+    ClockTicker.instance.removeListener(_onTick);
     super.dispose();
   }
 
@@ -1153,23 +1211,33 @@ class WordClock extends StatefulWidget {
 }
 
 class _WordClockState extends State<WordClock> {
-  late DateTime _now = DateTime.now();
-  Timer? _timer;
+  late DateTime _now = ClockTicker.instance.now;
 
   @override
   void initState() {
     super.initState();
-    _timer = Timer.periodic(const Duration(seconds: 15), (_) {
-      Future.microtask(() {
-        if (!mounted) return;
-        setState(() => _now = DateTime.now());
-      });
-    });
+    // One shared tick, paused while the launcher can't be seen - see
+    // clock_ticker.dart.
+    ClockTicker.instance.addListener(_onTick);
+    _now = ClockTicker.instance.now;
+  }
+
+  void _onTick() {
+    if (!mounted) return;
+    // Only hours and minutes are drawn, so the other 59 ticks of a minute
+    // would rebuild the same picture.
+    final now = ClockTicker.instance.now;
+    if (now.minute == _now.minute &&
+        now.hour == _now.hour &&
+        now.day == _now.day) {
+      return;
+    }
+    setState(() => _now = now);
   }
 
   @override
   void dispose() {
-    _timer?.cancel();
+    ClockTicker.instance.removeListener(_onTick);
     super.dispose();
   }
 

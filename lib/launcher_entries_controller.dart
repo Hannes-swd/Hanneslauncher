@@ -1,10 +1,12 @@
 import 'dart:async';
 
 import 'package:flutter/foundation.dart';
+import 'package:flutter/services.dart';
 import 'package:installed_apps/app_info.dart';
 import 'package:installed_apps/installed_apps.dart';
 
 import 'action_sequences_controller.dart';
+import 'app_list_cache.dart';
 import 'app_overrides_controller.dart';
 import 'app_pairs_controller.dart';
 import 'builtin_entries.dart';
@@ -60,6 +62,19 @@ class LauncherEntriesController extends ChangeNotifier {
   /// False until the installed apps have been read for the first time.
   bool get isLoaded => _loaded;
 
+  /// The list kept from last time, so a cold start is not a blank screen -
+  /// see app_list_cache.dart.
+  @visibleForTesting
+  static AppListCache cache = AppListCache();
+  bool _cacheTried = false;
+  bool _fromCache = false;
+
+  /// Whether there is a list to show at all: the real one, or until it
+  /// arrives, the one kept from last time. The home screen goes by this.
+  /// Everything that acts on what is installed - a restore dropping apps
+  /// that are not there - waits for [isLoaded].
+  bool get hasEntries => _loaded || _fromCache;
+
   List<LauncherEntry> get entries => _entries;
 
   LauncherEntry? byKey(String key) => _byKey[key];
@@ -105,10 +120,52 @@ class LauncherEntriesController extends ChangeNotifier {
     unawaited(SavedShortcutsController.instance.refresh());
   }
 
+  /// The read that is running right now, if any - see [load].
+  Future<void>? _loading;
+
+  /// Set when [load] is called while a read is already running. That read
+  /// may have asked Android for the list before whatever prompted the new
+  /// call (an install, say), so exactly one more read follows it.
+  bool _readAgain = false;
+
   /// Reads the installed apps. Safe to call again to pick up newly
   /// installed ones; the stored settings are loaded alongside on first use.
-  Future<void> load() async {
-    await Future.wait([
+  ///
+  /// Calls that arrive while a read is running don't start a second one
+  /// next to it: they share it, plus at most one more read after it, so a
+  /// burst of calls costs two reads at most instead of one each.
+  Future<void> load() {
+    final running = _loading;
+    if (running != null) {
+      _readAgain = true;
+      return running;
+    }
+    return _loading = _loadUntilSettled();
+  }
+
+  /// For screens that only need *a* list to pick from - the settings pages,
+  /// a sequence opening a folder. Reads only if nothing has been read yet;
+  /// installs and removals keep the list current from then on (see
+  /// installed_packages_watch.dart), so these screens no longer each read
+  /// every app with its icon again just by being opened.
+  Future<void> ensureLoaded() {
+    if (_loaded && _loading == null) return Future.value();
+    return load();
+  }
+
+  Future<void> _loadUntilSettled() async {
+    try {
+      do {
+        _readAgain = false;
+        await _read();
+      } while (_readAgain);
+    } finally {
+      _loading = null;
+    }
+  }
+
+  Future<void> _read() async {
+    final controllers = Future.wait([
       AppOverridesController.instance.load(),
       WebAppsController.instance.load(),
       AppPairsController.instance.load(),
@@ -119,13 +176,60 @@ class LauncherEntriesController extends ChangeNotifier {
       // after a cold start would show the hidden ones.
       SecretAppsController.instance.load(),
     ]);
-    _apps = await InstalledApps.getInstalledApps(
+    if (!_cacheTried && !_loaded) {
+      _cacheTried = true;
+      // Read alongside the settings above, and shown only once they are in:
+      // the secret apps above all, which must never be on screen for even
+      // one frame just because the list came off disk sooner than the rule
+      // that hides them.
+      final cached = await cache.read();
+      await controllers;
+      if (cached != null && !_loaded) {
+        _apps = cached;
+        _fromCache = true;
+        _rebuild();
+      }
+    } else {
+      await controllers;
+    }
+    final fresh = reuseUnchangedIcons(
+      _apps,
+      await _readInstalledApps(),
+    );
+    final changed = !sameAppList(_apps, fresh);
+    final wasLoaded = _loaded;
+    _apps = fresh;
+    _loaded = true;
+    _fromCache = false;
+    // Nothing new since the cached list went up, or since the last read:
+    // the screen is already right, so nothing is rebuilt. Only the first
+    // real read always notifies, for whoever waits on [isLoaded].
+    if (changed || !wasLoaded) _rebuild();
+    if (changed) unawaited(cache.write(fresh));
+  }
+
+  static const _appListChannel = MethodChannel('hanneslauncher/app_list');
+
+  /// The installed apps with a launcher entry, icons included - read by
+  /// the launcher's own code (AppList.kt) rather than the installed_apps
+  /// plugin, which opened every APK as a zip file and sent each icon as a
+  /// full-size PNG on every call. Same map keys, so [AppInfo.parseList]
+  /// reads it unchanged.
+  ///
+  /// The plugin stays as the way back: should the launcher's own read ever
+  /// fail, the list still arrives, only slower.
+  static Future<List<AppInfo>> _readInstalledApps() async {
+    try {
+      final raw = await _appListChannel.invokeListMethod<dynamic>('list');
+      if (raw != null && raw.isNotEmpty) return AppInfo.parseList(raw);
+    } catch (e) {
+      debugPrint('hanneslauncher: own app list failed ($e), using plugin');
+    }
+    return InstalledApps.getInstalledApps(
       excludeSystemApps: false,
       excludeNonLaunchableApps: true,
       withIcon: true,
     );
-    _loaded = true;
-    _rebuild();
   }
 
   void _rebuild() {

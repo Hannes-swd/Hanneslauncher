@@ -24,7 +24,8 @@ void main() {
     // the plugin directly would get the secret ones back too.
     final offenders = [
       for (final file in dartFiles)
-        if (file.readAsStringSync().contains('getInstalledApps') &&
+        if ((file.readAsStringSync().contains('getInstalledApps') ||
+                file.readAsStringSync().contains("'hanneslauncher/app_list'")) &&
             named(file) != 'launcher_entries_controller.dart')
           named(file),
     ];
@@ -151,6 +152,12 @@ void main() {
       // packages that reach it come from an entry the user tapped, and the
       // secret ones are not in that list.
       'hanneslauncher/launch',
+      // Lists every launchable app, hidden ones included - the launcher's
+      // own replacement for InstalledApps.getInstalledApps. Read in exactly
+      // one place, LauncherEntriesController._readInstalledApps, which is
+      // where the secret apps are taken out, so it is the same single route
+      // the plugin used to be.
+      'hanneslauncher/app_list',
       // Says *that* the installed apps changed and deliberately not which -
       // see MainActivity.packageReceiver. A package name here would be a
       // second route by which one reaches Dart outside the entries
@@ -213,6 +220,9 @@ void main() {
     // What each lookup is used for today:
     //   queryIntentActivities -> installedBrowsers(), IconPacks.installed()
     //   queryUsageStats -> mostUsedAppToday()
+    //   getActivityList -> AppList.list(), the whole app list; it goes to
+    //     LauncherEntriesController alone, which filters the secret apps
+    //     (and adds one getApplicationLabel and one getPackageInfo)
     //   getApplicationLabel/getApplicationInfo -> mostUsedAppToday(), and an
     //     installed icon pack's own name
     //     and the app names in the app widget picker (AppWidgets.kt), which
@@ -245,12 +255,13 @@ void main() {
     const expected = {
       'queryIntentActivities': 2,
       'queryUsageStats': 1,
-      'getApplicationLabel': 3,
+      'getActivityList': 1,
+      'getApplicationLabel': 4,
       'getApplicationInfo': 3,
       'getApplicationIcon': 3,
       'getLaunchIntentForPackage': 4,
       'getResourcesForApplication': 1,
-      'getPackageInfo': 2,
+      'getPackageInfo': 3,
       'resolveActivity': 3,
       'getInstalledPackages': 0,
       'getInstalledApplications': 0,

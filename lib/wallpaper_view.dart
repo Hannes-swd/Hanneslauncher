@@ -3,6 +3,7 @@ import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:video_player/video_player.dart';
 
+import 'cover_image.dart';
 import 'wallpaper_controller.dart';
 
 /// The home screen's background: a plain colour, a picture, an animated GIF
@@ -41,9 +42,10 @@ class WallpaperView extends StatelessWidget {
     // here, and the same rule the video below follows.
     return TickerMode(
       enabled: animate,
-      child: Image.file(
+      // Decoded at the screen's size rather than the photo's - never below
+      // it, so it is exactly as sharp. See cover_image.dart.
+      child: CoverImage(
         wallpaper.file,
-        fit: BoxFit.cover,
         width: double.infinity,
         height: double.infinity,
       ),

@@ -476,7 +476,7 @@ class _EntryPickerScreenState extends State<EntryPickerScreen> {
   @override
   void initState() {
     super.initState();
-    LauncherEntriesController.instance.load();
+    LauncherEntriesController.instance.ensureLoaded();
   }
 
   @override

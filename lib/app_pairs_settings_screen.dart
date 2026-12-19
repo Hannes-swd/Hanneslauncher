@@ -35,7 +35,7 @@ class _AppPairsSettingsScreenState extends State<AppPairsSettingsScreen> {
   void initState() {
     super.initState();
     AppPairsController.instance.load();
-    LauncherEntriesController.instance.load();
+    LauncherEntriesController.instance.ensureLoaded();
     _checkSupport();
   }
 

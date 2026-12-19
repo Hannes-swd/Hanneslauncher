@@ -33,7 +33,7 @@ class _ActionSequencesSettingsScreenState
   void initState() {
     super.initState();
     ActionSequencesController.instance.load();
-    LauncherEntriesController.instance.load();
+    LauncherEntriesController.instance.ensureLoaded();
   }
 
   Future<void> _create(AppStrings s) async {

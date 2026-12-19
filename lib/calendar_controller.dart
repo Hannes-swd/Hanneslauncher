@@ -71,9 +71,17 @@ class CalendarController extends ChangeNotifier {
   /// calendars. A refusal is remembered by Android, so this does not nag on
   /// every call - [requestPermission] is there for when the user wants to
   /// try again deliberately (e.g. after granting it in system settings).
-  Future<void> ensureLoaded() async {
-    if (_loaded) return;
+  Future<void> ensureLoaded() {
+    // A caller that comes in while the first read is still running waits
+    // for that read instead of going on with the values not loaded yet.
+    if (_loaded) return _loadDone ?? Future.value();
     _loaded = true;
+    return _loadDone = _readStored();
+  }
+
+  Future<void>? _loadDone;
+
+  Future<void> _readStored() async {
     await _checkPermission();
     if (_permissionGranted) await _loadCalendars();
   }

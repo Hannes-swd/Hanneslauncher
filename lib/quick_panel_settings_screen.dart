@@ -35,7 +35,7 @@ class _QuickPanelSettingsScreenState extends State<QuickPanelSettingsScreen>
     super.initState();
     WidgetsBinding.instance.addObserver(this);
     QuickPanelController.instance.load();
-    LauncherEntriesController.instance.load();
+    LauncherEntriesController.instance.ensureLoaded();
     _refresh();
   }
 

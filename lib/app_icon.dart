@@ -3,6 +3,7 @@ import 'dart:io';
 import 'package:flutter/material.dart';
 
 import 'builtin_entries.dart';
+import 'cover_image.dart';
 import 'icon_pack_controller.dart';
 import 'icon_theme_controller.dart';
 import 'launcher_entry.dart';
@@ -56,9 +57,9 @@ class AppIcon extends StatelessWidget {
 
         switch (styleOverride ?? iconTheme.style) {
           case IconStyle.system:
-            return _rawIcon();
+            return _rawIcon(context);
           case IconStyle.color:
-            return _tinted(_rawIcon(), iconTheme.color);
+            return _tinted(_rawIcon(context), iconTheme.color);
           case IconStyle.pack:
             return _packIcon();
         }
@@ -78,7 +79,7 @@ class AppIcon extends StatelessWidget {
         final packIcon = app == null
             ? null
             : IconPacksController.instance.iconFor(app.packageName);
-        return packIcon == null ? _rawIcon() : _picture(packIcon);
+        return packIcon == null ? _rawIcon(context) : _picture(packIcon);
       },
     );
   }
@@ -98,13 +99,13 @@ class AppIcon extends StatelessWidget {
   Widget _picture(File file, [Widget? onError]) {
     return ClipRRect(
       borderRadius: BorderRadius.circular(size * 0.22),
-      child: Image.file(
+      child: CoverImage(
         file,
         width: size,
         height: size,
-        fit: BoxFit.cover,
         frameBuilder: _fadeIn,
-        errorBuilder: (context, error, stackTrace) => onError ?? _rawIcon(),
+        errorBuilder: (context, error, stackTrace) =>
+            onError ?? _rawIcon(context),
       ),
     );
   }
@@ -128,13 +129,16 @@ class AppIcon extends StatelessWidget {
     );
   }
 
-  Widget _rawIcon() {
+  Widget _rawIcon(BuildContext context) {
     final systemIcon = entry.systemIcon;
     if (systemIcon != null) {
+      // Decoded at the size it is drawn at, not at the size Android rendered
+      // it - never larger than the original, so never softer than before.
       return Image.memory(
         systemIcon,
         width: size,
         height: size,
+        cacheWidth: (size * MediaQuery.devicePixelRatioOf(context)).ceil(),
         frameBuilder: _fadeIn,
       );
     }
@@ -162,21 +166,26 @@ class AppIcon extends StatelessWidget {
   /// back in. Multiplying (rather than painting a flat silhouette) keeps the
   /// shape readable: bright parts take the color, dark parts stay dark, so a
   /// full-bleed square icon doesn't turn into a solid block.
+  ///
+  /// One matrix doing both steps at once. It used to be a grayscale filter
+  /// inside a modulate filter, which is two offscreen layers for every icon
+  /// in the list instead of one - with the exact same result, since
+  /// modulating by a color is just each channel multiplied by it.
   Widget _tinted(Widget icon, Color color) {
-    return ColorFiltered(
-      colorFilter: ColorFilter.mode(color, BlendMode.modulate),
-      child: ColorFiltered(
-        colorFilter: const ColorFilter.matrix(_grayscale),
-        child: icon,
-      ),
-    );
+    return ColorFiltered(colorFilter: tintMatrix(color), child: icon);
   }
+}
 
-  // Luminance weights on every output channel, alpha untouched.
-  static const List<double> _grayscale = [
-    0.2126, 0.7152, 0.0722, 0, 0, //
-    0.2126, 0.7152, 0.0722, 0, 0, //
-    0.2126, 0.7152, 0.0722, 0, 0, //
-    0, 0, 0, 1, 0, //
-  ];
+/// Grayscale by luminance, then each channel multiplied by [color] - what a
+/// grayscale filter followed by `BlendMode.modulate` with [color] gives.
+@visibleForTesting
+ColorFilter tintMatrix(Color color) {
+  const lr = 0.2126, lg = 0.7152, lb = 0.0722;
+  final r = color.r, g = color.g, b = color.b;
+  return ColorFilter.matrix(<double>[
+    lr * r, lg * r, lb * r, 0, 0, //
+    lr * g, lg * g, lb * g, 0, 0, //
+    lr * b, lg * b, lb * b, 0, 0, //
+    0, 0, 0, color.a, 0, //
+  ]);
 }

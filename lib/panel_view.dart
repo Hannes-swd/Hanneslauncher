@@ -22,6 +22,7 @@ import 'note_editor_screen.dart';
 import 'notifications_block_settings_screen.dart';
 import 'panel_block_card.dart';
 import 'panel_blocks_controller.dart';
+import 'panel_visibility.dart';
 import 'settings_screen.dart';
 import 'text_prompt_dialog.dart';
 import 'update_screen.dart';
@@ -75,27 +76,51 @@ class _PanelViewState extends State<PanelView> {
 
   // Keeps the built-in {{zeit}} / {{datum}} values honest. Half a minute is
   // enough for a clock down to the minute and costs nothing measurable.
+  // Runs only while the panel is (at least partly) down: shut, nobody sees
+  // these values, and the tick used to rebuild every card - and ask the
+  // media session - twice a minute all day long, screen off included.
   Timer? _tick;
 
   @override
   void initState() {
     super.initState();
     _loadSources();
-    _tick = Timer.periodic(const Duration(seconds: 30), (_) {
-      if (!mounted) return;
-      setState(() {});
-      // Same tick the clock rides on; a title or a play/pause status is
-      // worth refetching just as much as the battery percent already is.
-      if (_usesMedia()) {
-        DataSourcesController.instance.refreshMedia().then((_) {
-          if (mounted) setState(() {});
-        });
-      }
-    });
+    PanelVisibility.instance.addListener(_onPanelVisibility);
+    _syncTick(initial: true);
+  }
+
+  void _onPanelVisibility() => _syncTick();
+
+  void _syncTick({bool initial = false}) {
+    final open = PanelVisibility.instance.value;
+    if (!open) {
+      _tick?.cancel();
+      _tick = null;
+      return;
+    }
+    if (_tick != null) return;
+    // Coming down: whatever was drawn when it last shut may be minutes old,
+    // so it is brought up to date at once rather than on the next tick.
+    // Skipped on the very first build, which is fresh anyway.
+    if (!initial) _refreshTick();
+    _tick = Timer.periodic(const Duration(seconds: 30), (_) => _refreshTick());
+  }
+
+  void _refreshTick() {
+    if (!mounted) return;
+    setState(() {});
+    // Same tick the clock rides on; a title or a play/pause status is
+    // worth refetching just as much as the battery percent already is.
+    if (_usesMedia()) {
+      DataSourcesController.instance.refreshMedia().then((_) {
+        if (mounted) setState(() {});
+      });
+    }
   }
 
   @override
   void dispose() {
+    PanelVisibility.instance.removeListener(_onPanelVisibility);
     _tick?.cancel();
     super.dispose();
   }

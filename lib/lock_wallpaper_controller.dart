@@ -1,12 +1,13 @@
 import 'dart:io';
 
 import 'package:flutter/foundation.dart';
-import 'package:flutter/painting.dart';
 import 'package:flutter/services.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+
+import 'cover_image.dart';
 
 /// The picture on Android's own lock screen.
 ///
@@ -185,7 +186,7 @@ class LockWallpaperController extends ValueNotifier<File?> {
 
   Future<void> _discard(File? file) async {
     if (file == null) return;
-    await FileImage(file).evict();
+    await CoverFileImage.evictFile(file);
     if (file.existsSync()) await file.delete();
   }
 }

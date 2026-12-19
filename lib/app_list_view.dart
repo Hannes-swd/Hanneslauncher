@@ -166,7 +166,7 @@ class _AppListViewState extends State<AppListView>
   final SplayTreeMap<String, List<LauncherEntry>> _grouped = SplayTreeMap();
   List<String> _letters = [];
 
-  bool get _loaded => LauncherEntriesController.instance.isLoaded;
+  bool get _loaded => LauncherEntriesController.instance.hasEntries;
   bool _isDragging = false;
   String? _activeLetter;
 
@@ -193,7 +193,15 @@ class _AppListViewState extends State<AppListView>
   bool _swipeUpArmed = false;
   // Index of the app row currently under the finger while dragged past the
   // alphabet bar, or null when only a letter (not a specific app) is picked.
-  int? _targetAppIndex;
+  //
+  // A notifier of its own because it changes with every row the finger
+  // passes: only the rows listen to it, so moving from one row to the next
+  // repaints two highlights instead of rebuilding the clock, the pinned apps,
+  // the bar and every row of the list. A change of letter still goes through
+  // setState - that one really does change what is on screen.
+  final ValueNotifier<int?> _target = ValueNotifier(null);
+  int? get _targetAppIndex => _target.value;
+  set _targetAppIndex(int? index) => _target.value = index;
   // Bubble position updates on every pixel of drag, so it's kept in its own
   // notifier and only rebuilds the small bubble widget below instead of the
   // whole list + alphabet bar on every frame. dx is how far left of the
@@ -329,6 +337,7 @@ class _AppListViewState extends State<AppListView>
     _unlockAttempt?.cancel();
     _listScrollController.dispose();
     _bubblePosition.dispose();
+    _target.dispose();
     _strokeTrail.dispose();
     homeResetSignal.removeListener(_onHomeReset);
     PanelVisibility.instance.removeListener(_onPanelVisibility);
@@ -494,16 +503,19 @@ class _AppListViewState extends State<AppListView>
     } else {
       Haptics.selectionChanged(_activeLetter, letter);
     }
-    if (letter != _activeLetter || target != _targetAppIndex) {
-      // Stays synchronous: the release handler reads _targetAppIndex right
-      // away to decide what to launch, so it must always reflect the latest
-      // drag position.
+    // Stays synchronous: the release handler reads _targetAppIndex right
+    // away to decide what to launch, so it must always reflect the latest
+    // drag position.
+    if (letter == _activeLetter && target == _targetAppIndex) return;
+    if (letter != _activeLetter) {
       setState(() {
         _activeLetter = letter;
         _targetAppIndex = target;
       });
-      IntroTutorialController.instance.noteLetter();
+    } else {
+      _targetAppIndex = target;
     }
+    IntroTutorialController.instance.noteLetter();
   }
 
   // Whether the last scrub was already past [_listTargetThreshold]. Only the
@@ -657,7 +669,7 @@ class _AppListViewState extends State<AppListView>
     final letter = _activeLetter;
     if (letter == null) return;
     final index = _targetIndexFor(letter, _lastDragDy, _lastDraggedOut);
-    if (index != _targetAppIndex) setState(() => _targetAppIndex = index);
+    if (index != _targetAppIndex) _targetAppIndex = index;
   }
 
   /// True when the release landed on a row and that row was started.
@@ -1261,10 +1273,10 @@ class _AppListViewState extends State<AppListView>
         behavior: HitTestBehavior.opaque,
         // The same highlight a finger sliding out onto the row gets.
         onTapDown: held
-            ? (_) => setState(() => _targetAppIndex = index)
+            ? (_) => _targetAppIndex = index
             : null,
         onTapCancel: held
-            ? () => setState(() => _targetAppIndex = null)
+            ? () => _targetAppIndex = null
             : null,
         onTap: held
             ? () {
@@ -1279,7 +1291,7 @@ class _AppListViewState extends State<AppListView>
         // shortcuts, and its icon.
         onLongPress: held
             ? () {
-                setState(() => _targetAppIndex = null);
+                _targetAppIndex = null;
                 showPinnedQuickActions(context, entry);
               }
             : null,
@@ -1723,49 +1735,53 @@ class _AppListViewState extends State<AppListView>
   }
 
   Widget _buildAppRow(LauncherEntry entry, int index) {
-    final isTargeted = index == _targetAppIndex;
-    // The row under the finger leans a few pixels towards it, so picking
-    // one is seen in the corner of the eye as well as by the highlight.
-    final lean = isTargeted ? 8.0 : 0.0;
-    return AnimatedContainer(
-      duration: const Duration(milliseconds: 140),
-      curve: Curves.easeOutCubic,
-      height: _rowHeight,
-      decoration: _rowHighlight(isTargeted),
-      padding: EdgeInsets.only(
-        left: 12 + (_leftHanded ? 0 : lean),
-        right: 12 + (_leftHanded ? lean : 0),
-      ),
-      child: Row(
-        // Mirrored for the left-handed layout: icon on the outer edge, name
-        // reading towards the bar the finger is on.
-        children: [
-          if (!_leftHanded) ...[
-            AppIcon(entry: entry, size: 32),
-            const SizedBox(width: 10),
-          ],
-          Expanded(
-            child: Text(
-              entry.name,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              textAlign: _leftHanded ? TextAlign.right : TextAlign.left,
-              style: TextStyle(
-                color: _settings.color,
-                fontSize: _settings.fontSize,
-                fontFamily: _settings.fontFamily.isEmpty
-                    ? null
-                    : _settings.fontFamily,
-                fontWeight: isTargeted ? FontWeight.bold : FontWeight.normal,
-              ),
-            ),
+    // Built once out here, so a highlight moving past this row hands the
+    // very same icons back and they are skipped rather than built again.
+    final icon = AppIcon(entry: entry, size: 32);
+    return ValueListenableBuilder<int?>(
+      valueListenable: _target,
+      builder: (context, target, child) {
+        final isTargeted = index == target;
+        // The row under the finger leans a few pixels towards it, so picking
+        // one is seen in the corner of the eye as well as by the highlight.
+        final lean = isTargeted ? 8.0 : 0.0;
+        return AnimatedContainer(
+          duration: const Duration(milliseconds: 140),
+          curve: Curves.easeOutCubic,
+          height: _rowHeight,
+          decoration: _rowHighlight(isTargeted),
+          padding: EdgeInsets.only(
+            left: 12 + (_leftHanded ? 0 : lean),
+            right: 12 + (_leftHanded ? lean : 0),
           ),
-          if (_leftHanded) ...[
-            const SizedBox(width: 10),
-            AppIcon(entry: entry, size: 32),
-          ],
-        ],
-      ),
+          child: Row(
+            // Mirrored for the left-handed layout: icon on the outer edge,
+            // name reading towards the bar the finger is on.
+            children: [
+              if (!_leftHanded) ...[icon, const SizedBox(width: 10)],
+              Expanded(
+                child: Text(
+                  entry.name,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  textAlign: _leftHanded ? TextAlign.right : TextAlign.left,
+                  style: TextStyle(
+                    color: _settings.color,
+                    fontSize: _settings.fontSize,
+                    fontFamily: _settings.fontFamily.isEmpty
+                        ? null
+                        : _settings.fontFamily,
+                    fontWeight: isTargeted
+                        ? FontWeight.bold
+                        : FontWeight.normal,
+                  ),
+                ),
+              ),
+              if (_leftHanded) ...[const SizedBox(width: 10), icon],
+            ],
+          ),
+        );
+      },
     );
   }
 }

@@ -6,6 +6,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import 'browser_apps.dart';
+import 'known_files.dart';
 import 'picked_image_store.dart';
 import 'pinned_apps_controller.dart';
 
@@ -35,12 +36,7 @@ class WebApp {
   final String? browserPackage;
 
   /// The picked icon as a file, or null if none was set (or it went missing).
-  File? get iconFile {
-    final path = iconPath;
-    if (path == null) return null;
-    final file = File(path);
-    return file.existsSync() ? file : null;
-  }
+  File? get iconFile => knownFile(iconPath);
 
   Map<String, dynamic> toJson() => {
     'id': id,
@@ -76,9 +72,17 @@ class WebAppsController extends ValueNotifier<List<WebApp>> {
   /// Reads the stored web apps once. Later calls do nothing: what's in
   /// memory is by then the newer state, and re-reading would throw away web
   /// apps added since.
-  Future<void> load() async {
-    if (_loaded) return;
+  Future<void> load() {
+    // A caller that comes in while the first read is still running waits
+    // for that read instead of going on with the values not loaded yet.
+    if (_loaded) return _loadDone ?? Future.value();
     _loaded = true;
+    return _loadDone = _readStored();
+  }
+
+  Future<void>? _loadDone;
+
+  Future<void> _readStored() async {
     final prefs = await SharedPreferences.getInstance();
     final raw = prefs.getStringList(_key);
     if (raw == null) return;

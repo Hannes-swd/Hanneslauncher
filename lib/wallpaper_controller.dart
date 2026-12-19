@@ -1,12 +1,13 @@
 import 'dart:io';
 
 import 'package:flutter/foundation.dart';
-import 'package:flutter/painting.dart';
 import 'package:flutter/services.dart' show rootBundle;
 import 'package:image_picker/image_picker.dart';
 import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+
+import 'cover_image.dart';
 
 /// How a wallpaper file gets on screen. Still pictures and animated GIFs are
 /// both drawn by `Image.file` - it plays GIFs by itself - while everything
@@ -194,7 +195,7 @@ class WallpaperController extends ValueNotifier<Wallpaper?> {
     // Videos aren't in the image cache; a still that stayed there would be
     // redrawn from memory even after its file is gone.
     if (!wallpaper.isVideo) {
-      await FileImage(wallpaper.file).evict();
+      await CoverFileImage.evictFile(wallpaper.file);
     }
     if (wallpaper.file.existsSync()) {
       await wallpaper.file.delete();

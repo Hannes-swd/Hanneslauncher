@@ -387,15 +387,14 @@ class _LauncherRootState extends State<LauncherRoot>
   /// and wired to the settings does.
   void _openPanel() {
     if (_controller.value == 1) return;
-    settle(_controller, 1);
-    _refreshPanelData();
+    _refreshPanelData(landing: settle(_controller, 1));
   }
 
   /// A folder or built-in a sequence step asked for, with the launcher just
   /// brought to the front for it.
   Future<void> _openForSequence(String key) async {
     if (!mounted) return;
-    await LauncherEntriesController.instance.load();
+    await LauncherEntriesController.instance.ensureLoaded();
     final entry = LauncherEntriesController.instance.byKey(key);
     if (entry == null || !mounted) return;
     if (entry.isFolder) {
@@ -424,14 +423,34 @@ class _LauncherRootState extends State<LauncherRoot>
   /// Opening the panel is the moment its widgets become visible, so that's
   /// when anything past its refresh interval is fetched - a panel nobody
   /// pulls down costs no data at all.
-  void _refreshPanelData() {
-    DataSourcesController.instance.refreshStale();
+  ///
+  /// [landing] is the panel's way down, when it is still moving. What is on
+  /// the cards right away - the calendar, the notifications - is asked for
+  /// at once. The rest goes out to the network or to Android's usage stats
+  /// and comes back whenever it likes; started only once the panel has
+  /// landed, its answers no longer arrive in the middle of the quarter second
+  /// the panel is moving, where every rebuild they cause is a frame that can
+  /// drop.
+  void _refreshPanelData({TickerFuture? landing}) {
     CalendarController.instance.refresh();
     // Only while the panel is open. There is no listener and no poll behind
     // this - see notifications_controller.dart for why that matters.
     NotificationsController.instance.refresh();
-    // Same reasoning, and the settings button that carries the mark is
-    // right there in the panel's header.
+    if (landing == null) {
+      _refreshPanelBackground();
+    } else {
+      landing.whenCompleteOrCancel(() {
+        // Pushed back up before it landed: nothing to fetch for. A drag that
+        // caught it on the way is let go again later, and asks then.
+        if (mounted && _controller.value >= 0.5) _refreshPanelBackground();
+      });
+    }
+  }
+
+  void _refreshPanelBackground() {
+    DataSourcesController.instance.refreshStale();
+    // The settings button that carries the mark is right there in the
+    // panel's header.
     UpdateController.instance.refreshStale();
     DeviceStatsController.instance.ensureFresh(
       wantsSteps: DeviceDataController.instance.value,
@@ -499,12 +518,13 @@ class _LauncherRootState extends State<LauncherRoot>
     // is nothing to settle, and a spring started anyway would spend its
     // quarter second pressing against the end it is already resting on.
     final target = open ? 1.0 : 0.0;
+    TickerFuture? landing;
     if (_controller.value == target) {
       _controller.stop();
     } else {
-      settle(_controller, target, velocity: velocity / _screenHeight);
+      landing = settle(_controller, target, velocity: velocity / _screenHeight);
     }
-    if (open) _refreshPanelData();
+    if (open) _refreshPanelData(landing: landing);
   }
 
   /// The home screen under the panel, giving way as the panel comes down -

@@ -2,6 +2,8 @@ import 'dart:io';
 
 import 'package:flutter/services.dart';
 
+import 'known_files.dart';
+
 /// One shortcut an app publishes about itself: a chat in a messenger, "new
 /// tab" in a browser, a playlist. Read live from Android every time the
 /// long-press menu opens - these change while the app runs, and a list kept
@@ -27,12 +29,7 @@ class AppShortcut {
   /// carries none, which is rare but allowed.
   final String? iconPath;
 
-  File? get iconFile {
-    final path = iconPath;
-    if (path == null) return null;
-    final file = File(path);
-    return file.existsSync() ? file : null;
-  }
+  File? get iconFile => knownFile(iconPath);
 
   static AppShortcut? fromPlatform(Object? raw) {
     if (raw is! Map) return null;

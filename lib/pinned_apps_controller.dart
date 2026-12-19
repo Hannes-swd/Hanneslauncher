@@ -17,9 +17,17 @@ class PinnedAppsController extends ValueNotifier<List<String>> {
   /// Reads the stored pins once. Later calls do nothing: what's in memory is
   /// by then the newer state, and re-reading would throw away pins made
   /// since.
-  Future<void> load() async {
-    if (_loaded) return;
+  Future<void> load() {
+    // A caller that comes in while the first read is still running waits
+    // for that read instead of going on with the values not loaded yet.
+    if (_loaded) return _loadDone ?? Future.value();
     _loaded = true;
+    return _loadDone = _readStored();
+  }
+
+  Future<void>? _loadDone;
+
+  Future<void> _readStored() async {
     final prefs = await SharedPreferences.getInstance();
     value = prefs.getStringList(_key) ?? const [];
   }

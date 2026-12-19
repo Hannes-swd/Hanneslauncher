@@ -4,6 +4,7 @@ import 'dart:io';
 import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'known_files.dart';
 import 'picked_image_store.dart';
 
 /// A user-supplied replacement for an app's name and/or icon. Either field
@@ -17,12 +18,7 @@ class AppOverride {
   bool get isEmpty => name == null && iconPath == null;
 
   /// The picked icon as a file, or null if none was set (or it went missing).
-  File? get iconFile {
-    final path = iconPath;
-    if (path == null) return null;
-    final file = File(path);
-    return file.existsSync() ? file : null;
-  }
+  File? get iconFile => knownFile(iconPath);
 
   Map<String, dynamic> toJson() => {
     if (name != null) 'name': name,
@@ -51,9 +47,17 @@ class AppOverridesController extends ValueNotifier<Map<String, AppOverride>> {
   /// Reads the stored customizations once. Later calls do nothing: what's in
   /// memory is by then the newer state, and re-reading would throw away
   /// renames made since.
-  Future<void> load() async {
-    if (_loaded) return;
+  Future<void> load() {
+    // A caller that comes in while the first read is still running waits
+    // for that read instead of going on with the values not loaded yet.
+    if (_loaded) return _loadDone ?? Future.value();
     _loaded = true;
+    return _loadDone = _readStored();
+  }
+
+  Future<void>? _loadDone;
+
+  Future<void> _readStored() async {
     final prefs = await SharedPreferences.getInstance();
     final raw = prefs.getString(_key);
     if (raw == null) return;

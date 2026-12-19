@@ -9,6 +9,7 @@ import 'app_strings.dart';
 import 'charging_animation_controller.dart';
 import 'charging_animation_settings_screen.dart';
 import 'clock_settings_screen.dart';
+import 'cover_image.dart';
 import 'code_widgets_settings_screen.dart';
 import 'data_sources_settings_screen.dart';
 import 'default_launcher_controller.dart';
@@ -212,7 +213,7 @@ List<SettingsEntry> buildSettingsCatalog({
                           color: context.design.fillSubtle,
                           child: const Icon(Icons.movie_outlined, size: 22),
                         )
-                      : Image.file(wallpaper.file, fit: BoxFit.cover),
+                      : CoverImage(wallpaper.file),
                 ),
               ),
             ),

@@ -71,6 +71,7 @@ class MainActivity : FlutterActivity() {
     private val appShortcutsChannelName = "hanneslauncher/app_shortcuts"
     private val launchChannelName = "hanneslauncher/launch"
     private val packagesChannelName = "hanneslauncher/packages"
+    private val appListChannelName = "hanneslauncher/app_list"
     private val wallpaperChannelName = "hanneslauncher/wallpaper"
     private val terminalChannelName = "hanneslauncher/terminal"
     private val appWidgetsChannelName = "hanneslauncher/app_widgets"
@@ -105,6 +106,9 @@ class MainActivity : FlutterActivity() {
     // queue still run in the order they were made.
     private val queryWorker: ExecutorService = Executors.newSingleThreadExecutor()
     private val fileWorker: ExecutorService = Executors.newSingleThreadExecutor()
+    // Its own thread, so reading the app list never holds up the badge
+    // counts or calendar reads queued on queryWorker.
+    private val appListWorker: ExecutorService = Executors.newSingleThreadExecutor()
 
     // Runs [work] on [worker] and answers on the main thread, where the
     // channel expects to be answered. A throw comes back as an error, the
@@ -341,6 +345,16 @@ class MainActivity : FlutterActivity() {
                         val path = call.argument<String>("path")
                         result.success(path != null && shareLocalFile(path))
                     }
+                    else -> result.notImplemented()
+                }
+            }
+
+        // The installed apps with their icons - see AppList.kt for why this
+        // is no longer the installed_apps plugin's job.
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, appListChannelName)
+            .setMethodCallHandler { call, result ->
+                when (call.method) {
+                    "list" -> answerOff(appListWorker, result) { AppList.list(this) }
                     else -> result.notImplemented()
                 }
             }

@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hanneslauncher/app_icon.dart';
 import 'package:hanneslauncher/app_overrides_controller.dart';
+import 'package:hanneslauncher/cover_image.dart';
 import 'package:hanneslauncher/icon_pack_controller.dart';
 import 'package:hanneslauncher/icon_theme_controller.dart';
 import 'package:hanneslauncher/launcher_entry.dart';
@@ -60,6 +61,7 @@ void main() {
     for (final image in images) {
       final provider = image.image;
       if (provider is FileImage) return provider.file.path;
+      if (provider is CoverFileImage) return provider.file.path;
     }
     return null;
   }

@@ -108,9 +108,17 @@ class GestureShortcutsController extends ValueNotifier<List<GestureShortcut>> {
   /// Reads the stored shapes once. Later calls do nothing: what is in memory
   /// is by then the newer state, and re-reading would throw away anything
   /// added since.
-  Future<void> load() async {
-    if (_loaded) return;
+  Future<void> load() {
+    // A caller that comes in while the first read is still running waits
+    // for that read instead of going on with the values not loaded yet.
+    if (_loaded) return _loadDone ?? Future.value();
     _loaded = true;
+    return _loadDone = _readStored();
+  }
+
+  Future<void>? _loadDone;
+
+  Future<void> _readStored() async {
     final prefs = await SharedPreferences.getInstance();
     final raw = prefs.getStringList(_key);
     if (raw == null) return;
@@ -335,9 +343,17 @@ class GestureDrawingController extends ValueNotifier<GestureDrawingSettings> {
 
   bool _loaded = false;
 
-  Future<void> load() async {
-    if (_loaded) return;
+  Future<void> load() {
+    // A caller that comes in while the first read is still running waits
+    // for that read instead of going on with the values not loaded yet.
+    if (_loaded) return _loadDone ?? Future.value();
     _loaded = true;
+    return _loadDone = _readStored();
+  }
+
+  Future<void>? _loadDone;
+
+  Future<void> _readStored() async {
     final prefs = await SharedPreferences.getInstance();
     value = GestureDrawingSettings(
       enabled: prefs.getBool(_enabledKey) ?? true,
