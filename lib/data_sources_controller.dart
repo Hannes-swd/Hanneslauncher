@@ -313,6 +313,17 @@ class DataSourcesController extends ValueNotifier<List<DataSource>> {
     }
   }
 
+  /// Fetches every source now, however fresh it is - what pulling the
+  /// panel's list down asks for. One after another, for the same reason as
+  /// [refreshStale]. Once [stopIf] says so, no further source is started;
+  /// the one already on its way still lands.
+  Future<void> refreshAll({bool Function()? stopIf}) async {
+    for (final source in [...value]) {
+      if (stopIf?.call() ?? false) return;
+      await refresh(source);
+    }
+  }
+
   /// One-off fetch for the editor's "test" button. Stores nothing.
   Future<({Object? data, String? error})> preview(
     String url,

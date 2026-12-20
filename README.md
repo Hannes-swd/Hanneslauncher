@@ -319,6 +319,13 @@ Data sources, the calendar, the notification list and the update check are
 only refreshed **when the panel is opened**, a panel nobody pulls down costs
 no data at all.
 
+**Pull the open panel's cards down from the top** to fetch everything now,
+whatever its interval: every data source, the installed apps, the calendar,
+the notifications, battery and steps, and the update check. Only a pull that
+starts at the top counts, so scrolling back up never sets it off, and a drag
+that was closing the panel stays with the panel. Swipe up while it is
+loading to call it off.
+
 **The notification block** uses the access the badges already need, and goes
 one step further than they do: the badge reads a number, this reads the title
 and the line under it so it can draw them. Nothing is stored, nothing leaves

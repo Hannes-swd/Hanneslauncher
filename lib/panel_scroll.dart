@@ -84,7 +84,15 @@ class _PanelScrollPosition extends ScrollPositionWithSingleContext {
     // which scrolls back towards the top. Pushing up at the bottom is the
     // one movement the list has no use for.
     final atEnd = pixels >= maxScrollExtent - precisionErrorTolerance;
-    if (owner.isPanelPulled() || (delta < 0 && atEnd)) {
+    // A drag that already pushed the panel and has brought it back down
+    // keeps pulling on the panel - which, fully open, goes no further -
+    // instead of overscrolling the top of the list. That overscroll is what
+    // pull-to-refresh listens for, and changing one's mind about closing
+    // the panel is not asking for everything to be loaded again.
+    final atStart = pixels <= minScrollExtent + precisionErrorTolerance;
+    if (owner.isPanelPulled() ||
+        (delta < 0 && atEnd) ||
+        (_movedPanel && delta > 0 && atStart)) {
       _movedPanel = true;
       owner.onPanelDrag(delta);
       return;

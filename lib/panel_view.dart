@@ -22,6 +22,7 @@ import 'note_editor_screen.dart';
 import 'notifications_block_settings_screen.dart';
 import 'panel_block_card.dart';
 import 'panel_blocks_controller.dart';
+import 'panel_refresh.dart';
 import 'panel_visibility.dart';
 import 'settings_screen.dart';
 import 'text_prompt_dialog.dart';
@@ -147,6 +148,19 @@ class _PanelViewState extends State<PanelView> {
       wantsMostUsedApp: DeviceDataController.instance.value,
     );
     if (_usesMedia()) await DataSourcesController.instance.refreshMedia();
+  }
+
+  /// What pulling the list down does - see panel_refresh.dart. The cards
+  /// redraw at the end as well, so the {{zeit}} kind of value is current
+  /// too, not only what came in from outside.
+  Future<void> _pullRefresh(PanelRefreshCancel cancel) async {
+    await refreshPanelNow(
+      cancel: cancel,
+      usesLocation: _usesLocation(),
+      usesMedia: _usesMedia(),
+      wantsDeviceData: DeviceDataController.instance.value,
+    );
+    if (mounted) setState(() {});
   }
 
   /// Whether anything about to be drawn reads what's playing - a text or
@@ -569,67 +583,73 @@ class _PanelViewState extends State<PanelView> {
         // Pushed further up while the list has nothing left to scroll, the
         // panel itself follows the finger out - the controller passes that
         // part of the drag on. See panel_scroll.dart.
-        return ReorderableListView.builder(
-          scrollController: widget.scrollController,
-          // A panel with only a card or two has nothing to scroll, and a
-          // list with nothing to scroll ignores drags altogether - so the
-          // panel could not be pushed up from its cards at all. Always
-          // scrollable, the drag arrives and is handed on.
-          physics: const AlwaysScrollableScrollPhysics(),
-          padding: EdgeInsets.fromLTRB(
-            context.design.spaceSm,
-            0,
-            context.design.spaceSm,
-            context.design.spaceXl * 0.75,
-          ),
-          // Own handles: the whole card is the handle, but only after a
-          // long press, so ordinary dragging still scrolls the list.
-          buildDefaultDragHandles: false,
-          itemCount: blocks.length,
-          onReorderStart: (_) {
-            _reordered = false;
-            // The card has come off the panel and is in the hand now -
-            // the one moment the long press is felt rather than seen.
-            Haptics.fire(HapticEvent.grab);
-            // A card being carried around must not leave the keyboard up
-            // behind it, and anything the field had focused is one more
-            // thing living in the overlay the drag copy goes into.
-            FocusManager.instance.primaryFocus?.unfocus();
-          },
-          onReorderItem: (oldIndex, newIndex) {
-            _reordered = true;
-            // onReorderItem already accounts for the item being lifted out
-            // of the list; the controller expects the raw target slot, so
-            // the shift is added back here.
-            PanelBlocksController.instance.reorder(
-              oldIndex,
-              newIndex >= oldIndex ? newIndex + 1 : newIndex,
-            );
-          },
-          onReorderEnd: (index) {
-            // Held and released without moving: the menu for that card.
-            if (_reordered) return;
-            final blocks = PanelBlocksController.instance.value;
-            if (index < blocks.length) _showBlockMenu(blocks[index], s);
-          },
-          itemBuilder: (context, index) {
-            final block = blocks[index];
-            return ReorderableDelayedDragStartListener(
-              key: ValueKey(block.id),
-              index: index,
-              child: _CardReveal(
-                reveal: widget.reveal,
+        //
+        // Pulled down from its top, it loads everything again - see
+        // panel_refresh.dart for why that cannot catch the other gestures.
+        return PanelPullToRefresh(
+          onRefresh: _pullRefresh,
+          child: ReorderableListView.builder(
+            scrollController: widget.scrollController,
+            // A panel with only a card or two has nothing to scroll, and a
+            // list with nothing to scroll ignores drags altogether - so the
+            // panel could not be pushed up from its cards at all. Always
+            // scrollable, the drag arrives and is handed on.
+            physics: const AlwaysScrollableScrollPhysics(),
+            padding: EdgeInsets.fromLTRB(
+              context.design.spaceSm,
+              0,
+              context.design.spaceSm,
+              context.design.spaceXl * 0.75,
+            ),
+            // Own handles: the whole card is the handle, but only after a
+            // long press, so ordinary dragging still scrolls the list.
+            buildDefaultDragHandles: false,
+            itemCount: blocks.length,
+            onReorderStart: (_) {
+              _reordered = false;
+              // The card has come off the panel and is in the hand now -
+              // the one moment the long press is felt rather than seen.
+              Haptics.fire(HapticEvent.grab);
+              // A card being carried around must not leave the keyboard up
+              // behind it, and anything the field had focused is one more
+              // thing living in the overlay the drag copy goes into.
+              FocusManager.instance.primaryFocus?.unfocus();
+            },
+            onReorderItem: (oldIndex, newIndex) {
+              _reordered = true;
+              // onReorderItem already accounts for the item being lifted out
+              // of the list; the controller expects the raw target slot, so
+              // the shift is added back here.
+              PanelBlocksController.instance.reorder(
+                oldIndex,
+                newIndex >= oldIndex ? newIndex + 1 : newIndex,
+              );
+            },
+            onReorderEnd: (index) {
+              // Held and released without moving: the menu for that card.
+              if (_reordered) return;
+              final blocks = PanelBlocksController.instance.value;
+              if (index < blocks.length) _showBlockMenu(blocks[index], s);
+            },
+            itemBuilder: (context, index) {
+              final block = blocks[index];
+              return ReorderableDelayedDragStartListener(
+                key: ValueKey(block.id),
                 index: index,
-                // Each card its own layer: the reveal moves every card on
-                // every frame of the pull-down, and without this the whole
-                // panel - text, calendar, notes - was painted again for each
-                // of them just to land a few pixels lower.
-                child: RepaintBoundary(
-                  child: PanelBlockCard(block: block, s: s),
+                child: _CardReveal(
+                  reveal: widget.reveal,
+                  index: index,
+                  // Each card its own layer: the reveal moves every card on
+                  // every frame of the pull-down, and without this the whole
+                  // panel - text, calendar, notes - was painted again for each
+                  // of them just to land a few pixels lower.
+                  child: RepaintBoundary(
+                    child: PanelBlockCard(block: block, s: s),
+                  ),
                 ),
-              ),
-            );
-          },
+              );
+            },
+          ),
         );
       },
     );
