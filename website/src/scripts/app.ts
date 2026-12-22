@@ -12,6 +12,7 @@ import { clipCards, fallbackSlots, getClip } from './clips';
 import { refreshReleases } from './releases';
 import { initDesign } from './design';
 import { initStream } from './stream';
+import { dotIntro } from './dotintro';
 
 gsap.registerPlugin(ScrollTrigger, SplitText);
 const root = document.documentElement;
@@ -34,7 +35,7 @@ if (motion) {
   setScroller(lenis);
 
   document.fonts.ready.then(() => {
-    heroIntro();
+    const intro = heroIntro();
     noteWords();
     titles();
     // pinned chapters must be set up top to bottom, or the later ones
@@ -46,34 +47,27 @@ if (motion) {
     night();
     hscroll('#updates');
     ScrollTrigger.refresh();
+    // Setting all that up blocks the page for a moment. Started before it,
+    // the intro would jump over its first part, so it waits for it: the
+    // first frame paints the scattered dots, the next one starts the flight.
+    requestAnimationFrame(() => requestAnimationFrame(() => intro.play()));
+    // The 3D phone's setup (model, lighting, textures, shaders) blocks the
+    // page too, so it waits until the dots have settled; the CSS phone
+    // stands in until then, as before.
+    intro.then(startStage);
   });
-}
+} else startStage();
 stars();
-startStage();
 
 // ---------------------------------------------------------------------------
 
 function heroIntro() {
   // two word marks exist (one line, two lines); only the one on show animates
   const words = [...document.querySelectorAll<SVGSVGElement>('[data-dotword]')].filter((s) => s.getBoundingClientRect().width > 0);
-  const tl = gsap.timeline({ defaults: { ease: 'expo.out' } });
-  for (const word of words) {
-    const box = word.viewBox.baseVal;
-    const on = word.querySelectorAll('.dotword-on circle');
-    const off = word.querySelectorAll('.dotword-off circle');
-    // the lit dots start as a field of stars and settle into letters
-    tl.from(on, {
-      x: () => gsap.utils.random(-box.width * 0.3, box.width * 0.3),
-      y: () => gsap.utils.random(-box.height * 3, box.height * 2.5),
-      scale: () => gsap.utils.random(0.2, 1.4),
-      opacity: 0,
-      transformOrigin: '50% 50%',
-      duration: 1.6,
-      stagger: { amount: 0.9, from: 'random' },
-    }, 0);
-    tl.from(off, { opacity: 0, duration: 1.2, stagger: { amount: 0.6, from: 'random' }, ease: 'power2.out' }, 0.5);
-  }
+  const tl = gsap.timeline({ defaults: { ease: 'expo.out' }, paused: true });
+  for (const word of words) dotIntro(tl, word);
   tl.from('[data-hero-in]', { y: 26, opacity: 0, duration: 1, stagger: 0.09, ease: 'power3.out' }, 0.75);
+  return tl;
 }
 
 function noteWords() {
