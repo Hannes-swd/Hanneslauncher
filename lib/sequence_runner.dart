@@ -262,6 +262,18 @@ class SequenceRunner {
     switch (step.kind) {
       case StepKind.openEntry:
         return _compileEntry(step.target, visiting, depth, s);
+      case StepKind.ifJson:
+      case StepKind.whileJson:
+        return [
+          {
+            'op': step.kind.name,
+            'path': step.option,
+            'comparison': step.comparison,
+            'expected': step.body,
+            'limit': step.amount,
+            'steps': _compileSequence(step.target, visiting, depth, s),
+          },
+        ];
       case StepKind.runSequence:
         return _compileSequence(step.target, visiting, depth, s);
       case StepKind.closeApp:

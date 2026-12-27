@@ -144,7 +144,7 @@ a given one), the phone (flashlight on/off/toggle, camera, timer, music,
 vibrate, a message), the system (back, home, recent apps, notifications,
 quick settings, lock, screenshot, power menu, battery saver), the web (call
 an API with method, headers, body and `{{placeholders}}`, open any address),
-the flow itself (wait, run another sequence) and the launcher (open the
+the flow itself (wait, run another sequence, If, While) and the launcher (open the
 panel, a folder or one of its own screens).
 
 A sequence is an entry like any other: it sits in the app list under its own
@@ -162,6 +162,20 @@ accessibility service - the same one the quick panel uses - and the editor
 says so when a step needs it and it is off. Opening several apps one after
 another is only reliable with it switched on too, since Android otherwise
 stops apps in the background from starting others.
+
+#### Conditions and loops
+
+Create the sequence to run first. In the main sequence, add an HTTP request,
+then choose **Flow → If** or **While**, select the sequence and enter a JSON
+field, operator and value. For example, compare `current.weather_code`
+with `0` using `=`. **If** runs the selected sequence once on a match.
+**While** checks before each pass. End the selected sequence with another
+HTTP request to refresh the value. The default limit is 60 passes.
+
+A missing field, an invalid comparison, a failed branch or an exhausted
+loop stops the run even when ordinary step errors are ignored.
+See [Conditions and loops (German guide)](SEQUENCES.md) for all operators,
+nested fields, weather automation and a Wake-on-LAN to RustDesk example.
 
 ### Clock
 

@@ -38,6 +38,9 @@ String describeStep(SequenceStep step, AppStrings s) {
           '${step.target}',
     StepKind.openUrl => step.target,
     StepKind.wait => formatWait(step.amount, s),
+    StepKind.ifJson || StepKind.whileJson =>
+      '${step.option} ${step.comparison} ${step.body} → ${ActionSequencesController.instance.byId(step.target)?.name ?? s.sequenceMissing}'
+          '${step.kind == StepKind.whileJson ? ' (max. ${step.amount}×)' : ''}',
     StepKind.runSequence =>
       ActionSequencesController.instance.byId(step.target)?.name ??
           s.sequenceMissing,
@@ -206,6 +209,8 @@ Future<SequenceStep?> editStep(
           ? null
           : step.copyWith(amount: seconds);
 
+    case StepKind.ifJson:
+    case StepKind.whileJson:
     case StepKind.runSequence:
       final others = [
         for (final sequence in ActionSequencesController.instance.value)
@@ -237,7 +242,15 @@ Future<SequenceStep?> editStep(
                 ),
         ),
       );
-      return id == null ? null : step.copyWith(target: id);
+      if (id == null || !context.mounted) return null;
+      final selected = step.copyWith(target: id);
+      if (step.kind == StepKind.runSequence) return selected;
+      return showAppBottomSheet<SequenceStep>(
+        context: context,
+        isScrollControlled: true,
+        showDragHandle: true,
+        builder: (_) => _StepFieldsSheet(step: selected),
+      );
 
     case StepKind.flashlight:
     case StepKind.camera:
@@ -281,6 +294,12 @@ class _StepFieldsSheet extends StatefulWidget {
 }
 
 class _StepFieldsSheetState extends State<_StepFieldsSheet> {
+  late String _comparison = widget.step.comparison;
+  bool _invalid = false;
+  late final _path = TextEditingController(text: widget.step.option);
+  late final _limit = TextEditingController(
+    text: widget.step.amount.toString(),
+  );
   late String _option = widget.step.option;
   late final TextEditingController _target = TextEditingController(
     text: widget.step.target,
@@ -309,6 +328,8 @@ class _StepFieldsSheetState extends State<_StepFieldsSheet> {
 
   @override
   void dispose() {
+    _path.dispose();
+    _limit.dispose();
     _target.dispose();
     _body.dispose();
     _headers.dispose();
@@ -339,6 +360,19 @@ class _StepFieldsSheetState extends State<_StepFieldsSheet> {
       case StepKind.openUrl:
         final text = _target.text.trim();
         return text.isEmpty ? null : step.copyWith(target: text);
+      case StepKind.ifJson:
+      case StepKind.whileJson:
+        final result = step.copyWith(
+          comparison: _comparison,
+          option: _path.text.trim(),
+          body: _body.text.trim(),
+          amount: int.tryParse(_limit.text) ?? 0,
+        );
+        if (!result.isComplete) {
+          setState(() => _invalid = true);
+          return null;
+        }
+        return result;
       case StepKind.http:
         final url = _target.text.trim();
         if (url.isEmpty) return null;
@@ -413,6 +447,49 @@ class _StepFieldsSheetState extends State<_StepFieldsSheet> {
           ),
           SizedBox(height: design.spaceSm),
           Text(s.stepOpenUrlHint, style: hint),
+        ];
+      case StepKind.ifJson:
+      case StepKind.whileJson:
+        return [
+          FieldLabel(
+            ActionSequencesController.instance.byId(widget.step.target)?.name ??
+                s.sequenceMissing,
+          ),
+          Text(s.stepKindHint(widget.step.kind), style: hint),
+          TextField(
+            controller: _path,
+            autofocus: true,
+            decoration: InputDecoration(
+              labelText: s.conditionPath,
+              hintText: 'pc_online',
+            ),
+          ),
+          Wrap(
+            spacing: 6,
+            children: [
+              for (final op in SequenceStep.comparisons)
+                ChoiceChip(
+                  label: Text(op),
+                  selected: op == _comparison,
+                  onSelected: (_) => setState(() => _comparison = op),
+                ),
+            ],
+          ),
+          TextField(
+            controller: _body,
+            decoration: InputDecoration(labelText: s.conditionValue),
+          ),
+          if (widget.step.kind == StepKind.whileJson)
+            TextField(
+              controller: _limit,
+              keyboardType: TextInputType.number,
+              decoration: InputDecoration(labelText: s.conditionLimit),
+            ),
+          if (_invalid)
+            Text(
+              s.conditionInvalid,
+              style: TextStyle(color: Theme.of(context).colorScheme.error),
+            ),
         ];
       case StepKind.http:
         return [

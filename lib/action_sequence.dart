@@ -38,6 +38,8 @@ enum StepKind {
 
   // Flow
   wait,
+  ifJson,
+  whileJson,
   runSequence,
 
   // Launcher
@@ -67,7 +69,10 @@ extension StepKindInfo on StepKind {
     StepKind.powerDialog ||
     StepKind.batterySaver => StepCategory.system,
     StepKind.http || StepKind.openUrl => StepCategory.web,
-    StepKind.wait || StepKind.runSequence => StepCategory.flow,
+    StepKind.ifJson ||
+    StepKind.whileJson ||
+    StepKind.wait ||
+    StepKind.runSequence => StepCategory.flow,
     StepKind.openPanel => StepCategory.launcher,
   };
 
@@ -91,6 +96,8 @@ extension StepKindInfo on StepKind {
     StepKind.batterySaver => Icons.battery_saver_outlined,
     StepKind.http => Icons.bolt_outlined,
     StepKind.openUrl => Icons.link,
+    StepKind.ifJson => Icons.call_split,
+    StepKind.whileJson => Icons.loop,
     StepKind.wait => Icons.hourglass_empty,
     StepKind.runSequence => Icons.account_tree_outlined,
     StepKind.openPanel => Icons.expand_more,
@@ -123,6 +130,8 @@ extension StepKindInfo on StepKind {
     StepKind.message ||
     StepKind.http ||
     StepKind.openUrl ||
+    StepKind.ifJson ||
+    StepKind.whileJson ||
     StepKind.wait ||
     StepKind.runSequence => true,
     _ => false,
@@ -163,6 +172,7 @@ class SequenceStep {
     this.amount = 0,
     this.body = '',
     this.headers = const {},
+    this.comparison = '=',
     this.enabled = true,
   });
 
@@ -174,22 +184,30 @@ class SequenceStep {
   /// [StepKind.runSequence]: the other sequence's id.
   final String target;
 
+  /// Conditions use target for the sequence ID, option for the JSON path,
+  /// body for the expected scalar and amount for the iteration limit.
   /// The torch, camera and media modes, or the HTTP method.
   final String option;
 
   /// [StepKind.wait]: milliseconds. [StepKind.timer]: seconds.
   final int amount;
 
-  /// [StepKind.http] only.
   final String body;
   final Map<String, String> headers;
 
   /// Off keeps the step in its place but skips it - for trying a sequence
   /// without one step, without losing how it was set up.
+  static const comparisons = ['=', '≠', '<', '≤', '>', '≥'];
+  final String comparison;
   final bool enabled;
 
   /// Whether it is filled in enough to do anything.
   bool get isComplete => switch (kind) {
+    StepKind.ifJson || StepKind.whileJson =>
+      target.isNotEmpty &&
+          option.trim().isNotEmpty &&
+          body.trim().isNotEmpty &&
+          (kind == StepKind.ifJson || (amount > 0 && amount <= 1000)),
     StepKind.openEntry ||
     StepKind.message ||
     StepKind.runSequence => target.trim().isNotEmpty,
@@ -213,6 +231,7 @@ class SequenceStep {
       kind: kind,
       option: StepOptions.mediaPlayPause,
     ),
+    StepKind.whileJson => SequenceStep(kind: kind, amount: 60),
     StepKind.timer => SequenceStep(kind: kind, amount: 300),
     StepKind.wait => SequenceStep(kind: kind, amount: 1000),
     StepKind.http => SequenceStep(
@@ -230,6 +249,7 @@ class SequenceStep {
     int? amount,
     String? body,
     Map<String, String>? headers,
+    String? comparison,
     bool? enabled,
   }) => SequenceStep(
     kind: kind,
@@ -238,6 +258,7 @@ class SequenceStep {
     amount: amount ?? this.amount,
     body: body ?? this.body,
     headers: headers ?? this.headers,
+    comparison: comparison ?? this.comparison,
     enabled: enabled ?? this.enabled,
   );
 
@@ -248,6 +269,7 @@ class SequenceStep {
     if (amount != 0) 'amount': amount,
     if (body.isNotEmpty) 'body': body,
     if (headers.isNotEmpty) 'headers': headers,
+    if (comparison != '=') 'comparison': comparison,
     if (!enabled) 'enabled': false,
   };
 
@@ -269,6 +291,7 @@ class SequenceStep {
               if (entry.key is String && entry.value is String)
                 entry.key as String: entry.value as String,
         },
+        comparison: json['comparison'] as String? ?? '=',
         enabled: json['enabled'] as bool? ?? true,
       );
     }

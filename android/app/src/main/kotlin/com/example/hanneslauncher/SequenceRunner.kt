@@ -130,6 +130,8 @@ object SequenceRunner {
         val stop = AtomicBoolean(false)
         cancelled[runId] = stop
         Thread {
+            val flow = SequenceFlow(stop) { step, receive -> execute(app, step, stop, receive) }
+            val capture = SequenceFlow.hasConditions(steps)
             var ok = true
             for (i in 0 until steps.length()) {
                 if (stop.get()) {
@@ -140,14 +142,14 @@ object SequenceRunner {
                 val index = step.optInt("index", i)
                 report(runId, index, "running", null)
                 val error = try {
-                    execute(app, step, stop)
+                    flow.run(step, capture)
                 } catch (e: Exception) {
                     e.message ?: "Fehler"
                 }
                 report(runId, index, if (error == null) "done" else "failed", error)
                 if (error != null) {
                     ok = false
-                    if (stopOnError) {
+                    if (stopOnError || step.optString("op") in setOf("ifJson", "whileJson")) {
                         toast(app, "$name: $error")
                         break
                     }
@@ -182,7 +184,7 @@ object SequenceRunner {
     private fun starter(app: Context): Context = QuickPanelService.running ?: app
 
     /** Null when the step worked, otherwise what went wrong. */
-    private fun execute(app: Context, step: JSONObject, stop: AtomicBoolean): String? {
+    private fun execute(app: Context, step: JSONObject, stop: AtomicBoolean, receive: ((String) -> Unit)?): String? {
         return when (step.optString("op")) {
             "fail" -> step.optString("message", "Fehler")
             "app" -> PhoneActions.launchApp(starter(app), step.optString("pkg"))
@@ -231,6 +233,7 @@ object SequenceRunner {
                     step.optString("url"),
                     headers,
                     if (step.has("body")) step.optString("body") else null,
+                    receive,
                 )
             }
             "wait" -> {

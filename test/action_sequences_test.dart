@@ -13,6 +13,43 @@ void main() {
     await ActionSequencesController.instance.replaceAll(const []);
   });
 
+  test(
+    'JSON conditions preserve their operator, limit and nested steps',
+    () async {
+      await ActionSequencesController.instance.replaceAll(const [
+        ActionSequence(
+          id: 'poll',
+          name: 'Poll',
+          steps: [
+            SequenceStep(kind: StepKind.wait, amount: 5000),
+            SequenceStep(kind: StepKind.http, target: 'http://server/status'),
+          ],
+        ),
+      ]);
+      const flow = ActionSequence(
+        id: 'main',
+        name: 'Main',
+        steps: [
+          SequenceStep(
+            kind: StepKind.whileJson,
+            target: 'poll',
+            option: 'current.temperature',
+            comparison: '<',
+            body: '5',
+            amount: 60,
+          ),
+        ],
+      );
+      final restored = ActionSequence.fromJson(flow.toJson())!;
+      final step = SequenceRunner.instance.compile(restored).single;
+      expect(step['op'], 'whileJson');
+      expect(step['comparison'], '<');
+      expect(step['path'], 'current.temperature');
+      expect(step['limit'], 60);
+      expect((step['steps'] as List).map((s) => s['op']), ['wait', 'http']);
+    },
+  );
+
   test('a sequence survives a round trip through JSON', () {
     const sequence = ActionSequence(
       id: '1',

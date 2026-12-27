@@ -2252,10 +2252,22 @@ class AppStrings {
     StepKind.batterySaver => _en ? 'Battery saver' : 'Energiesparmodus',
     StepKind.http => _en ? 'Call API' : 'API aufrufen',
     StepKind.openUrl => _en ? 'Open address' : 'Adresse öffnen',
+    StepKind.ifJson => _en ? 'If' : 'Wenn',
+    StepKind.whileJson => _en ? 'While' : 'Solange',
     StepKind.wait => _en ? 'Wait' : 'Warten',
     StepKind.runSequence => _en ? 'Run sequence' : 'Ablauf starten',
     StepKind.openPanel => _en ? 'Open panel' : 'Panel öffnen',
   };
+
+  String get conditionPath =>
+      _en ? 'JSON field (e.g. data.online)' : 'JSON-Feld (z. B. data.online)';
+  String get conditionValue =>
+      _en ? 'Value (e.g. false)' : 'Wert (z. B. false)';
+  String get conditionLimit =>
+      _en ? 'Maximum iterations (1–1000)' : 'Maximale Durchläufe (1–1000)';
+  String get conditionInvalid => _en
+      ? 'Check the field, value and limit.'
+      : 'Prüfe Feld, Wert und gegebenenfalls das Limit.';
 
   String stepKindHint(StepKind kind) => switch (kind) {
     StepKind.openEntry =>
@@ -2311,6 +2323,14 @@ class AppStrings {
       _en
           ? 'A web page, tel:, geo:, an app link'
           : 'Webseite, tel:, geo:, App-Link',
+    StepKind.ifJson =>
+      _en
+          ? 'Run once if the last HTTP response matches'
+          : 'Bei passender letzter HTTP-Antwort einmal ausführen',
+    StepKind.whileJson =>
+      _en
+          ? 'Repeat while the response matches. End each pass with a fresh HTTP request.'
+          : 'Bei passender Antwort wiederholen. Jeden Durchlauf mit einer neuen HTTP-Anfrage beenden.',
     StepKind.wait =>
       _en ? 'Pauses before the next step' : 'Pause vor dem nächsten Schritt',
     StepKind.runSequence =>

@@ -212,6 +212,7 @@ object PhoneActions {
         address: String,
         headers: Map<String, String> = emptyMap(),
         body: String? = null,
+        receive: ((String) -> Unit)? = null,
     ): String? {
         val url = try {
             URL(address.trim())
@@ -221,17 +222,34 @@ object PhoneActions {
         if (url.protocol != "http" && url.protocol != "https") return "Ungültige Adresse"
         return try {
             val connection = url.openConnection() as HttpURLConnection
-            connection.connectTimeout = 10000
-            connection.readTimeout = 10000
-            connection.requestMethod = method.uppercase()
-            for ((key, value) in headers) connection.setRequestProperty(key, value)
-            if (body != null && method.uppercase() != "GET") {
-                connection.doOutput = true
-                connection.outputStream.use { it.write(body.toByteArray()) }
+            try {
+                connection.connectTimeout = 10000
+                connection.readTimeout = 10000
+                connection.requestMethod = method.uppercase()
+                for ((key, value) in headers) connection.setRequestProperty(key, value)
+                if (body != null && method.uppercase() != "GET") {
+                    connection.doOutput = true
+                    connection.outputStream.use { it.write(body.toByteArray()) }
+                }
+                val code = connection.responseCode
+                if (code !in 200..299) return "HTTP $code"
+                if (receive != null) {
+                    connection.inputStream.bufferedReader().use { reader ->
+                        val result = StringBuilder()
+                        val buffer = CharArray(4096)
+                        while (true) {
+                            val count = reader.read(buffer)
+                            if (count < 0) break
+                            if (result.length + count > 1048576) return "HTTP-Antwort zu groß"
+                            result.append(buffer, 0, count)
+                        }
+                        receive(result.toString())
+                    }
+                }
+                null
+            } finally {
+                connection.disconnect()
             }
-            val code = connection.responseCode
-            connection.disconnect()
-            if (code in 200..299) null else "HTTP $code"
         } catch (_: Exception) {
             "Nicht erreichbar"
         }
