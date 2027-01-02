@@ -10,7 +10,7 @@ import 'package:hanneslauncher/calendar_controller.dart';
 /// today that is long finished, which is what these pin down - the block
 /// used to lead with the morning's meeting until midnight.
 void main() {
-  final now = DateTime(2026, 9, 19, 14, 30);
+  final now = DateTime(2027, 9, 19, 14, 30);
 
   CalendarEvent timed(DateTime start, DateTime? end) => CalendarEvent(
     title: 'Termin',
@@ -42,7 +42,7 @@ void main() {
     test('that finished earlier today is gone', () {
       expect(
         CalendarController.isStillToCome(
-          timed(DateTime(2026, 9, 19, 8), DateTime(2026, 9, 19, 9)),
+          timed(DateTime(2027, 9, 19, 8), DateTime(2027, 9, 19, 9)),
           now,
         ),
         isFalse,
@@ -52,7 +52,7 @@ void main() {
     test('that is running right now stays', () {
       expect(
         CalendarController.isStillToCome(
-          timed(DateTime(2026, 9, 19, 14), DateTime(2026, 9, 19, 15)),
+          timed(DateTime(2027, 9, 19, 14), DateTime(2027, 9, 19, 15)),
           now,
         ),
         isTrue,
@@ -63,7 +63,7 @@ void main() {
       // The reason the window cannot simply start at now.
       expect(
         CalendarController.isStillToCome(
-          timed(DateTime(2026, 9, 18, 20), DateTime(2026, 9, 19, 18)),
+          timed(DateTime(2027, 9, 18, 20), DateTime(2027, 9, 19, 18)),
           now,
         ),
         isTrue,
@@ -73,7 +73,7 @@ void main() {
     test('still to come stays', () {
       expect(
         CalendarController.isStillToCome(
-          timed(DateTime(2026, 9, 19, 18), DateTime(2026, 9, 19, 19)),
+          timed(DateTime(2027, 9, 19, 18), DateTime(2027, 9, 19, 19)),
           now,
         ),
         isTrue,
@@ -82,11 +82,11 @@ void main() {
 
     test('without an end is a moment, and passes with it', () {
       expect(
-        CalendarController.isStillToCome(timed(DateTime(2026, 9, 19, 9), null), now),
+        CalendarController.isStillToCome(timed(DateTime(2027, 9, 19, 9), null), now),
         isFalse,
       );
       expect(
-        CalendarController.isStillToCome(timed(DateTime(2026, 9, 19, 20), null), now),
+        CalendarController.isStillToCome(timed(DateTime(2027, 9, 19, 20), null), now),
         isTrue,
       );
     });
@@ -98,13 +98,13 @@ void main() {
       // past for anyone east of Greenwich - the comparison has to be
       // between dates, not moments.
       expect(
-        CalendarController.isStillToCome(allDay(DateTime(2026, 9, 19)), now),
+        CalendarController.isStillToCome(allDay(DateTime(2027, 9, 19)), now),
         isTrue,
       );
       expect(
         CalendarController.isStillToCome(
-          allDay(DateTime(2026, 9, 19)),
-          DateTime(2026, 9, 19, 23, 59),
+          allDay(DateTime(2027, 9, 19)),
+          DateTime(2027, 9, 19, 23, 59),
         ),
         isTrue,
       );
@@ -112,27 +112,27 @@ void main() {
 
     test("yesterday's is gone", () {
       expect(
-        CalendarController.isStillToCome(allDay(DateTime(2026, 9, 18)), now),
+        CalendarController.isStillToCome(allDay(DateTime(2027, 9, 18)), now),
         isFalse,
       );
     });
 
     test('a multi-day one stays until its last day is over', () {
-      final holiday = allDay(DateTime(2026, 9, 17), days: 4); // 17th-20th
+      final holiday = allDay(DateTime(2027, 9, 17), days: 4); // 17th-20th
       expect(CalendarController.isStillToCome(holiday, now), isTrue);
       expect(
-        CalendarController.isStillToCome(holiday, DateTime(2026, 9, 20, 22)),
+        CalendarController.isStillToCome(holiday, DateTime(2027, 9, 20, 22)),
         isTrue,
       );
       expect(
-        CalendarController.isStillToCome(holiday, DateTime(2026, 9, 21, 1)),
+        CalendarController.isStillToCome(holiday, DateTime(2027, 9, 21, 1)),
         isFalse,
       );
     });
 
     test("tomorrow's stays", () {
       expect(
-        CalendarController.isStillToCome(allDay(DateTime(2026, 9, 20)), now),
+        CalendarController.isStillToCome(allDay(DateTime(2027, 9, 20)), now),
         isTrue,
       );
     });

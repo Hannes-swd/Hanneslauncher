@@ -202,8 +202,8 @@ class AutoBackupService {
     return await BackupFileChannel.exportNamed(snapshot.name, json);
   }
 
-  /// `auto_daily_2026-09-18.json`, `auto_update_2026-09-18-1432.json`,
-  /// `backup_2026-09-18-1432.json`.
+  /// `auto_daily_2027-09-18.json`, `auto_update_2027-09-18-1432.json`,
+  /// `backup_2027-09-18-1432.json`.
   ///
   /// The date is in the name rather than only in the file's timestamp so the
   /// folder reads correctly in any file manager, and so a daily snapshot

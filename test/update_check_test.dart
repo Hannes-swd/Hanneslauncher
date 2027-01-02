@@ -12,7 +12,7 @@ Map<String, dynamic> payload({
     'draft': draft,
     'html_url': 'https://github.com/$kUpdateRepo/releases/tag/$tag',
     'body': 'Neue Uhr-Stile',
-    'published_at': '2026-08-03T10:00:00Z',
+    'published_at': '2027-08-03T10:00:00Z',
     'assets':
         assets ??
         [
